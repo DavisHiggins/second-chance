@@ -122,15 +122,53 @@ def _parse_timestamps(frame: pd.DataFrame, column: str = "DateTime") -> pd.Serie
     return strict
 
 
+def _normalise_name(column: str) -> str:
+    """Lower snake case one column name."""
+    return column.strip().lower().replace(" ", "_")
+
+
 def _normalise_columns(frame: pd.DataFrame) -> pd.DataFrame:
     """Lower snake case column names so downstream code stops guessing."""
-    renamed = {c: c.strip().lower().replace(" ", "_") for c in frame.columns}
+    renamed = {c: _normalise_name(c) for c in frame.columns}
     return frame.rename(columns=renamed)
+
+
+# The only columns forced to text when an export is read, named after
+# normalisation. The timestamp, month, date of birth and age strings each need a
+# parse of their own below, so they must reach it exactly as written rather than
+# half-converted by pandas' type inference. The animal ID and the name are
+# identifiers: "A700001" must stay a string and a name like "007" must not lose
+# its zeros. Every other column is left to pandas to infer, so numbers are read
+# as numbers rather than as a string per cell, which is what reading the whole
+# file with ``dtype=str`` used to cost in memory.
+_TEXT_COLUMNS = frozenset(
+    {
+        "animal_id",
+        "name",
+        "datetime",
+        "monthyear",
+        "date_of_birth",
+        "age_upon_intake",
+        "age_upon_outcome",
+    }
+)
+
+
+def _read_export(path: str) -> pd.DataFrame:
+    """Read one Socrata CSV export, keeping only the columns that need it as text.
+
+    The header is read first so the dtype map names the file's own column
+    spelling, whatever its case or spacing, and so a column missing from an
+    older export is simply absent from the map rather than an error.
+    """
+    header = pd.read_csv(path, nrows=0).columns
+    text_dtypes = {column: str for column in header if _normalise_name(column) in _TEXT_COLUMNS}
+    return _normalise_columns(pd.read_csv(path, dtype=text_dtypes))
 
 
 def load_intakes(path: str) -> pd.DataFrame:
     """Read the intakes export and attach a parsed timestamp and age."""
-    frame = _normalise_columns(pd.read_csv(path, dtype=str))
+    frame = _read_export(path)
     frame["intake_datetime"] = _parse_timestamps(frame, "datetime")
     frame["age_upon_intake_days"] = frame["age_upon_intake"].map(parse_age_to_days)
     frame = frame.drop(columns=["datetime", "monthyear"], errors="ignore")
@@ -139,7 +177,7 @@ def load_intakes(path: str) -> pd.DataFrame:
 
 def load_outcomes(path: str) -> pd.DataFrame:
     """Read the outcomes export and attach a parsed timestamp and date of birth."""
-    frame = _normalise_columns(pd.read_csv(path, dtype=str))
+    frame = _read_export(path)
     frame["outcome_datetime"] = _parse_timestamps(frame, "datetime")
     frame["date_of_birth"] = pd.to_datetime(
         frame["date_of_birth"], format="%m/%d/%Y", errors="coerce"

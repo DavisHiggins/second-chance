@@ -19,10 +19,53 @@ from secondchance.episodes import (
     ADOPTION_OUTCOMES,
     build_episodes,
     label_horizons,
+    load_intakes,
+    load_outcomes,
     parse_age_to_days,
 )
 
 CUTOFF = pd.Timestamp("2022-03-04 11:25:00")
+
+
+# --- reading the exports -------------------------------------------------------
+
+
+def test_loaders_keep_only_the_parsed_columns_as_text(tmp_path):
+    """Text where a parse needs it, inferred types everywhere else.
+
+    The timestamp and age strings must reach their parsers exactly as written,
+    and an identifier like a name of "007" must keep its zeros. A genuinely
+    numeric column, such as the days-in-shelter count some exports carry, should
+    be read as a number rather than as one string per cell.
+    """
+    path = tmp_path / "outcomes.csv"
+    path.write_text(
+        "Animal ID,Name,DateTime,MonthYear,Date of Birth,Outcome Type,Outcome Subtype,"
+        "Animal Type,Sex upon Outcome,Age upon Outcome,Breed,Color,Days In Shelter\n"
+        "A700001,007,09/20/2020 10:35:00 PM,Sep 2020,04/24/2020,Adoption,,Dog,"
+        "Spayed Female,4 months,Chihuahua Shorthair Mix,Brown/White,12\n"
+        "A700002,,02/27/2016 04:52:00 PM,Feb 2016,08/12/2011,Transfer,Partner,Cat,"
+        "Neutered Male,4 years,Domestic Shorthair,Black,3\n",
+        encoding="utf-8",
+    )
+    outcomes = load_outcomes(str(path))
+
+    assert outcomes["name"].iloc[0] == "007"
+    assert outcomes["animal_id"].tolist() == ["A700001", "A700002"]
+    assert pd.api.types.is_integer_dtype(outcomes["days_in_shelter"])
+    assert outcomes["outcome_datetime"].iloc[0] == pd.Timestamp("2020-09-20 22:35:00")
+    assert outcomes["date_of_birth"].iloc[1] == pd.Timestamp("2011-08-12")
+    assert outcomes["age_upon_outcome_days"].iloc[1] == pytest.approx(4 * 365.25)
+
+
+def test_intake_loader_reads_the_committed_sample():
+    from pathlib import Path
+
+    sample = Path(__file__).resolve().parents[1] / "data" / "sample" / "aac_intakes_sample.csv"
+    intakes = load_intakes(str(sample))
+    assert intakes["intake_datetime"].notna().all()
+    assert intakes["animal_id"].map(type).eq(str).all()
+    assert {"datetime", "monthyear"}.isdisjoint(intakes.columns)
 
 
 # --- age parsing -------------------------------------------------------------
