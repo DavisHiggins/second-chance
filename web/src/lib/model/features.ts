@@ -211,7 +211,20 @@ export function deriveRow(episode: Episode, context: EpisodeContext): DerivedRow
 
 export type FeatureSpec =
   | { name: string; kind: "numeric"; source: keyof DerivedRow }
-  | { name: string; kind: "indicator"; source: keyof DerivedRow; equals: string };
+  | { name: string; kind: "indicator"; source: keyof DerivedRow; equals: string }
+  /**
+   * A value looked up by key in a table learned from the training block, such
+   * as how often animals of the same breed were adopted within 30 days. The
+   * table travels in the artifact, so the runtime reads exactly the numbers
+   * training used; keys the table does not hold read the shelter-wide default.
+   */
+  | {
+      name: string;
+      kind: "lookup";
+      source: keyof DerivedRow;
+      table: Record<string, number>;
+      default: number;
+    };
 
 /**
  * Materialises the model input vector in the exact column order training used.
@@ -229,6 +242,16 @@ export function buildFeatureVector(row: DerivedRow, specs: readonly FeatureSpec[
 
     if (spec.kind === "indicator") {
       vector[i] = String(raw) === spec.equals ? 1 : 0;
+      continue;
+    }
+
+    if (spec.kind === "lookup") {
+      // An own-property check, so a breed recorded as "constructor" reads the
+      // default rather than something inherited from Object.prototype.
+      const key = String(raw);
+      vector[i] = Object.prototype.hasOwnProperty.call(spec.table, key)
+        ? spec.table[key]
+        : spec.default;
       continue;
     }
 

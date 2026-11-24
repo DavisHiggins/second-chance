@@ -47,6 +47,34 @@ export interface TargetArtifact {
   subgroups: SubgroupMetric[];
   /** Mean absolute SHAP-style gain per feature, for the driver display. */
   featureImportance: { feature: string; gain: number }[];
+  /** The LightGBM settings that were kept, including the early-stopped tree count. */
+  hyperparameters?: Hyperparameters;
+  /** Every configuration compared on the validation block, winner included. */
+  tuning?: TuningResult[];
+}
+
+export interface Hyperparameters {
+  learningRate: number;
+  maxDepth: number;
+  numLeaves: number;
+  /** Ceiling on the number of trees. */
+  maxTrees: number;
+  /** Trees actually kept after early stopping on the validation block. */
+  trees: number;
+  earlyStoppingRounds: number;
+  minChildSamples: number;
+  subsample: number;
+  colsampleBytree: number;
+  regLambda: number;
+}
+
+export interface TuningResult {
+  learningRate: number;
+  maxDepth: number;
+  numLeaves: number;
+  trees: number;
+  validRocAuc: number;
+  validLogLoss: number;
 }
 
 export interface TrainingWindow {

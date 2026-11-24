@@ -3,6 +3,7 @@ import artifact from "@/data/model/model.json";
 import golden from "./fixtures/model-golden.json";
 import { applyCalibration, predictCalibrated } from "@/lib/model/evaluator";
 import { isReady, hasCredibleTrainingDate, type ModelArtifact } from "@/lib/model/artifact";
+import { buildFeatureVector, type DerivedRow, type FeatureSpec } from "@/lib/model/features";
 
 /**
  * The model is trained in Python and evaluated in TypeScript, which is only
@@ -63,6 +64,26 @@ describe("model artifact", () => {
     expect(w.testRows).toBeGreaterThan(0);
   });
 
+  it("ends the test block a full label horizon before the data was retrieved", () => {
+    // A 60-day label is only known once 60 days have passed. A test block that
+    // runs closer to the end of the data keeps only the animals who have
+    // already left, and its long-stay rate is understated.
+    if (!isReady(model)) return;
+    const horizonMs = 60 * 86_400_000;
+    const testEnd = Date.parse(`${model.trainingWindow.testEnd}Z`);
+    const retrieved = Date.parse(model.provenance.retrievedAt);
+    expect(retrieved - testEnd).toBeGreaterThanOrEqual(horizonMs);
+  });
+
+  it("evaluates both targets on the same fully labelled rows", () => {
+    if (!isReady(model)) return;
+    const w = model.trainingWindow;
+    for (const target of ["long_stay_60d", "adopted_within_30d"] as const) {
+      expect(model.targets[target].validation.n).toBe(w.validRows);
+      expect(model.targets[target].test.n).toBe(w.testRows);
+    }
+  });
+
   it("uses only numeric splits, which is all the runtime evaluator supports", () => {
     if (!isReady(model)) return;
 
@@ -115,6 +136,35 @@ describe("Python and TypeScript agree", () => {
     if (!isReady(model)) return;
     for (const vector of vectors) {
       expect(vector.features.length).toBe(model.features.length);
+    }
+  });
+});
+
+describe("lookup features", () => {
+  const lookups = isReady(model)
+    ? model.features.filter(
+        (spec): spec is Extract<FeatureSpec, { kind: "lookup" }> => spec.kind === "lookup",
+      )
+    : [];
+
+  it("are published with a table learned in training", () => {
+    if (!isReady(model)) return;
+    expect(lookups.length).toBeGreaterThan(0);
+    for (const spec of lookups) {
+      expect(Object.keys(spec.table).length).toBeGreaterThan(0);
+      expect(Number.isFinite(spec.default)).toBe(true);
+    }
+  });
+
+  it("read the table value for a known key and the default otherwise", () => {
+    for (const spec of lookups) {
+      const [key, value] = Object.entries(spec.table)[0];
+      const row = (breed: string) => ({ [spec.source]: breed }) as unknown as DerivedRow;
+
+      expect(buildFeatureVector(row(key), [spec])).toEqual([value]);
+      expect(buildFeatureVector(row("A breed nobody has recorded"), [spec])).toEqual([spec.default]);
+      // Not a key, even though every object inherits it.
+      expect(buildFeatureVector(row("constructor"), [spec])).toEqual([spec.default]);
     }
   });
 });

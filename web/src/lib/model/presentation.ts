@@ -70,6 +70,8 @@ const NUMERIC_PHRASE: Record<string, string> = {
   census_at_intake: "How full the shelter was that day",
   intakes_last_7d: "How busy the previous week had been",
   prior_intakes: "Whether it had been in before",
+  breed_hist_adoption_rate: "How often its breed was adopted within 30 days",
+  breed_hist_days_to_adoption: "How long its breed usually took to be adopted",
 };
 
 /** `group__level` prefixes, in the words the group is described in on screen. */

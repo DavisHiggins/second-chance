@@ -337,7 +337,7 @@ export const MODEL = {
     "For every cat and dog currently in the shelter, the model estimates two things from what was known on arrival: the chance the animal is still there after 60 days, and the chance it is adopted within 30 days of intake. Nothing else. It does not decide anything, and it does not rank animals by how much they deserve care.",
   simpleDataHeading: "What it learned from",
   simpleDataBody:
-    "Completed shelter stays from Austin's current public feeds, which begin in May 2025 when the city moved to the ShelterBuddy system. It uses only what is known when an animal arrives: species, breed, colour, age, sex, why it came in, its health at intake, and how full the shelter was that day.",
+    "Completed shelter stays from Austin's current public feeds, which begin in May 2025 when the city moved to the ShelterBuddy system. It uses only what is known when an animal arrives: species, breed, colour, age, sex, why it came in, its health at intake, how full the shelter was that day, and how quickly earlier animals of the same breed were adopted.",
   simpleTestHeading: "How it was tested",
   simpleTestBody:
     "On stays the model never saw, from a later period than the ones it learned from. Testing on a later window is deliberate. A model checked only against its own era tells you nothing about how it behaves once the shelter changes.",
@@ -361,7 +361,7 @@ export const MODEL = {
 
   subgroupHeading: "Who it works for",
   subgroupBody:
-    "A model that works well on average can still work badly for a particular group of animals, and that is exactly the failure that matters here. Performance is reported by species, life stage, intake condition, breed structure and coat colour rather than summarised away. Uncertainty is not estimated for small groups, so a small gap is not proof of fairness and a large one in a group of 32 is not proof of a problem.",
+    "A model that works well on average can still work badly for a particular group of animals, and that is exactly the failure that matters here. Performance is reported by species, life stage, sex, intake condition, individual breed, breed structure and coat colour rather than summarised away. Uncertainty is not estimated for small groups, so a small gap is not proof of fairness and a large one in a group of 32 is not proof of a problem.",
   subgroupPopulationNote:
     "The evaluation set includes stays recorded with an intake condition of “Dead”, animals that arrived deceased. They are not candidates for adoption support, and their presence in training and evaluation is a known limitation of this model version. Removing them requires a documented retrain and re-evaluation; the metrics above are reported as published rather than adjusted after the fact.",
 

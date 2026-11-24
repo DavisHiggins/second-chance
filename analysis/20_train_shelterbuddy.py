@@ -11,7 +11,8 @@ and exports it in a form the web application can evaluate without any
 inference infrastructure: a JSON tree dump plus the isotonic calibration
 fitted on a held-out validation block. ``web/src/lib/model/evaluator.ts`` walks
 that dump directly, so there is no Python at request time and the model that
-ships is a file a reviewer can read.
+ships is a file a reviewer can read. Its model card is
+``docs/07_LIVE_MODEL_CARD.md``.
 
 Two disciplines carried over from the original pipeline, because they are what
 made it trustworthy:
@@ -20,6 +21,20 @@ made it trustworthy:
   arrived a week ago has not "failed" to be adopted within 30 days.
 * The split is temporal, never random. A model evaluated on its own era tells
   you nothing about what happens when the world moves.
+
+And three that keep the held-out numbers honest:
+
+* Every block ends at least 60 days (the longest label horizon) before the last
+  outcome in the feed. Otherwise the most recent intakes only get a label if
+  they have already left, which drops every long stay still in the shelter and
+  quietly lowers the positive rate in the test block. ``check_no_censoring``
+  fails the run if any row in any block is still unlabelled.
+* Everything learned from data, the category vocabulary and the breed history
+  tables alike, is learned from the training block only, so nothing about the
+  validation or test months decides which features exist or what they contain.
+* The number of trees is chosen by early stopping on the validation block, and a
+  small grid of tree depths and learning rates is compared on that same block.
+  The test block is not consulted until the final model is fixed.
 
 Run it with the repository virtual environment::
 
@@ -60,7 +75,9 @@ CURRENT_OUTCOMES_ID = "gsvs-ypi7"
 SHELTERBUDDY_CUTOVER = datetime(2025, 5, 5)
 
 RANDOM_SEED = 20260902
-TRANSFORM_VERSION = "sb-features-1"
+# sb-features-2: category vocabulary from training rows only, plus the two
+# breed history lookup features.
+TRANSFORM_VERSION = "sb-features-2"
 SCHEMA_VERSION = 1
 
 # Kept in step with web/src/lib/austin/build-episodes.ts.
@@ -106,6 +123,51 @@ TOP_LEVELS = {
     "sex": 5,
     "rawType": 6,
 }
+
+# The longest label horizon. A stay is only fully labelled once this many days
+# have passed since intake, so the test block ends this far before the last
+# outcome in the feed. Ending it any later lets the label depend on whether the
+# animal happens to have left yet, which is censoring, not a measurement.
+LABEL_HORIZON_DAYS = 60
+# Block lengths, counted back from the end of the test block. These are the
+# lengths the model has always been evaluated on (a 90 day validation block and
+# a 95 day test block); only where they end has moved.
+TEST_BLOCK_DAYS = 95
+VALID_BLOCK_DAYS = 90
+
+# Breed history: how adoption has gone for earlier animals of the same breed.
+# A breed needs this many training stays before it gets a value of its own;
+# rarer breeds fall back to the shelter-wide figure. Each breed's figure is
+# shrunk toward the shelter-wide one with the weight of this many pseudo-stays,
+# so a breed seen twelve times is not taken at its word. Training rows are
+# encoded out of fold, so no row's own outcome is ever part of its feature.
+BREED_HISTORY_MIN_STAYS = 10
+BREED_HISTORY_SMOOTHING = 20.0
+BREED_HISTORY_FOLDS = 5
+
+# LightGBM settings held fixed across the search.
+BASE_PARAMS: dict[str, Any] = {
+    "n_estimators": 600,
+    "min_child_samples": 60,
+    "subsample": 0.85,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 5.0,
+    "random_state": RANDOM_SEED,
+    "n_jobs": 1,
+    "verbose": -1,
+}
+# Tree depth and learning rate, the two settings with the most influence on a
+# small tabular problem, crossed in a 3 x 3 grid. Leaves scale with depth so a
+# deeper tree is allowed to use its depth. The previous fixed configuration
+# (depth 6, 15 leaves, learning rate 0.04) is one of the nine, so the search can
+# only keep it or beat it on validation.
+SEARCH_GRID: list[dict[str, Any]] = [
+    {"learning_rate": rate, "max_depth": depth, "num_leaves": leaves}
+    for rate in (0.02, 0.04, 0.08)
+    for depth, leaves in ((4, 7), (6, 15), (8, 31))
+]
+EARLY_STOPPING_ROUNDS = 40
 
 
 # --------------------------------------------------------------------------- #
@@ -409,7 +471,12 @@ def derive_rows(episodes: list[Episode]) -> pd.DataFrame:
 
 
 def build_feature_spec(frame: pd.DataFrame) -> list[dict[str, Any]]:
-    """Decide the exported columns, in the order the model will see them."""
+    """Decide the exported columns, in the order the model will see them.
+
+    ``frame`` must be the training rows only. The top levels of each category
+    are counted here, and counting them over the validation and test months as
+    well would let held-out data decide which indicator columns exist.
+    """
     specs: list[dict[str, Any]] = [
         {"name": "age_at_intake_days", "kind": "numeric", "source": "ageAtIntakeDays"},
         {"name": "age_known", "kind": "numeric", "source": "ageKnown"},
@@ -444,6 +511,120 @@ def build_feature_spec(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return specs
 
 
+def breed_history_specs(
+    breeds: pd.Series, adopted_30: pd.Series, adoption_days: pd.Series
+) -> list[dict[str, Any]]:
+    """Lookup features describing how adoption went for earlier animals of a breed.
+
+    Two figures per breed, both computed from the rows passed in:
+
+    * ``breed_hist_adoption_rate``: the share of stays adopted within 30 days.
+    * ``breed_hist_days_to_adoption``: the mean days from intake to adoption,
+      among stays that ended in adoption.
+
+    Each is shrunk toward the shelter-wide figure by ``BREED_HISTORY_SMOOTHING``
+    pseudo-stays, and breeds with fewer than ``BREED_HISTORY_MIN_STAYS`` stays
+    behind the figure are left out of the table and read the shelter-wide
+    default. The spec carries the table itself, so the web runtime looks the
+    value up exactly as training did and nothing has to be recomputed there.
+
+    Args:
+        breeds: the cleaned breed of each row.
+        adopted_30: the 30-day adoption label, NaN where not observable.
+        adoption_days: days from intake to adoption, NaN if not adopted.
+    """
+    frame = pd.DataFrame(
+        {
+            "breed": breeds.astype("object").astype(str).to_numpy(),
+            "adopted": pd.to_numeric(adopted_30, errors="coerce").to_numpy(),
+            "days": pd.to_numeric(adoption_days, errors="coerce").to_numpy(),
+        }
+    )
+
+    def shrunk_table(values: pd.Series) -> tuple[dict[str, float], float]:
+        known = frame.assign(value=values).dropna(subset=["value"])
+        overall = float(known["value"].mean()) if len(known) else 0.0
+        stats = known.groupby("breed")["value"].agg(["sum", "count"])
+        stats = stats[stats["count"] >= BREED_HISTORY_MIN_STAYS]
+        shrunk = (stats["sum"] + BREED_HISTORY_SMOOTHING * overall) / (
+            stats["count"] + BREED_HISTORY_SMOOTHING
+        )
+        # Rounded once, here, so the value training uses is byte for byte the
+        # value the artifact stores and the runtime reads.
+        table = {str(breed): round(float(v), 6) for breed, v in shrunk.sort_index().items()}
+        return table, round(overall, 6)
+
+    rate_table, rate_default = shrunk_table(frame["adopted"])
+    days_table, days_default = shrunk_table(frame["days"])
+
+    return [
+        {
+            "name": "breed_hist_adoption_rate",
+            "kind": "lookup",
+            "source": "breed",
+            "table": rate_table,
+            "default": rate_default,
+        },
+        {
+            "name": "breed_hist_days_to_adoption",
+            "kind": "lookup",
+            "source": "breed",
+            "table": days_table,
+            "default": days_default,
+        },
+    ]
+
+
+def out_of_fold_breed_history(
+    derived: pd.DataFrame,
+    labels: pd.DataFrame,
+    train_rows: np.ndarray,
+    features: np.ndarray,
+    specs: list[dict[str, Any]],
+) -> np.ndarray:
+    """Re-encode the breed history columns of the training rows out of fold.
+
+    The published tables are built from every training row, which is right for
+    the validation block, the test block and live scoring. Fitting the trees on
+    those same values would not be: a rare breed's figure would partly be the
+    row's own outcome, and the model would learn to trust a target leak. So the
+    training rows are split into folds and each fold is encoded with tables
+    built from the other folds only. Rows outside training are left untouched.
+    """
+    encoded = features.copy()
+    lookup_columns = [i for i, spec in enumerate(specs) if spec["kind"] == "lookup"]
+    if not lookup_columns:
+        return encoded
+
+    train_index = np.flatnonzero(train_rows)
+    rng = np.random.default_rng(RANDOM_SEED)
+    folds = np.array_split(rng.permutation(train_index), BREED_HISTORY_FOLDS)
+
+    for held_out in folds:
+        fit_index = np.setdiff1d(train_index, held_out, assume_unique=True)
+        fold_specs = breed_history_specs(
+            derived["breed"].iloc[fit_index],
+            labels["adopted_within_30d"].iloc[fit_index],
+            labels["adoptionDays"].iloc[fit_index],
+        )
+        by_name = {spec["name"]: spec for spec in fold_specs}
+        held_frame = derived.iloc[held_out]
+        for column in lookup_columns:
+            fold_spec = by_name[specs[column]["name"]]
+            encoded[held_out, column] = lookup_values(held_frame, fold_spec)
+
+    return encoded
+
+
+def lookup_values(frame: pd.DataFrame, spec: dict[str, Any]) -> np.ndarray:
+    """Apply one lookup spec: the table value for the row's key, else the default.
+
+    Mirrors ``buildFeatureVector`` in ``web/src/lib/model/features.ts``.
+    """
+    keys = frame[spec["source"]].astype("object").astype(str)
+    return keys.map(spec["table"]).fillna(spec["default"]).astype(float).to_numpy()
+
+
 def materialise(frame: pd.DataFrame, specs: list[dict[str, Any]]) -> np.ndarray:
     """Turn the intermediate frame into the model matrix.
 
@@ -456,6 +637,8 @@ def materialise(frame: pd.DataFrame, specs: list[dict[str, Any]]) -> np.ndarray:
         series = frame[spec["source"]]
         if spec["kind"] == "indicator":
             columns.append((series.astype("object").astype(str) == spec["equals"]).astype(float))
+        elif spec["kind"] == "lookup":
+            columns.append(pd.Series(lookup_values(frame, spec), index=frame.index))
         else:
             columns.append(pd.to_numeric(series, errors="coerce").astype(float))
     return np.column_stack([c.to_numpy() for c in columns])
@@ -504,9 +687,30 @@ def build_labels(episodes: list[Episode], observed_through: datetime) -> pd.Data
                 "joinStatus": episode.join_status,
                 "long_stay_60d": long_stay,
                 "adopted_within_30d": adopt_30,
+                # Days from intake to adoption, for the breed history tables.
+                # Only ever read for training rows.
+                "adoptionDays": duration if (adopted and duration is not None) else np.nan,
             }
         )
     return pd.DataFrame.from_records(records)
+
+
+def check_no_censoring(labels: pd.DataFrame, blocks: dict[str, np.ndarray]) -> None:
+    """Fail loudly if any row in any block still has an unobservable label.
+
+    Every block ends ``LABEL_HORIZON_DAYS`` before the last outcome in the feed,
+    so every row in it should carry both labels. A row without one means the
+    split has drifted back into the censored tail, where only the animals who
+    have already left get a label and the ones still waiting silently drop out.
+    """
+    for target in ("long_stay_60d", "adopted_within_30d"):
+        for block, mask in blocks.items():
+            missing = int(labels.loc[mask, target].isna().sum())
+            if missing:
+                raise RuntimeError(
+                    f"{missing} rows in the {block} block have no observable {target} "
+                    "label. The block reaches into the censored tail; end it earlier."
+                )
 
 
 # --------------------------------------------------------------------------- #
@@ -587,6 +791,12 @@ def subgroup_metrics(
 
     A model that works on average can fail badly for one kind of animal, and
     that is the failure that matters. Reporting it is not optional.
+
+    Sex and individual breed are reported alongside the coarser groupings,
+    because both are model inputs: the model sees the recorded sex and a
+    one-hot column for each common breed, so either could carry a group the
+    model serves badly. Groups under 30 animals in the block are left out
+    rather than reported with a number that would be mostly noise.
     """
     rows: list[dict[str, Any]] = []
     frame = frame.copy()
@@ -609,7 +819,9 @@ def subgroup_metrics(
     for attribute, column in [
         ("species", "species"),
         ("life stage", "_ageBand"),
+        ("sex", "sex"),
         ("intake condition", "condition"),
+        ("breed", "breed"),
         ("breed structure", "_mixed"),
         ("coat colour", "_black"),
     ]:
@@ -644,61 +856,125 @@ def subgroup_metrics(
 
 @dataclass
 class Split:
+    """Block boundaries. Train is ``<= train_end``, validation is
+    ``(train_end, valid_end]`` and test is ``(valid_end, test_end)``; anything
+    from ``test_end`` on is inside the label horizon and belongs to no block."""
+
     train_end: datetime
     valid_end: datetime
+    test_end: datetime
+
+
+def make_split(observed_through: datetime) -> Split:
+    """Anchor the blocks on the last date every label can be known.
+
+    ``observed_through`` is the last outcome in the feed. The test block stops
+    ``LABEL_HORIZON_DAYS`` before it, so a 60-day stay that began on the last
+    day of the test block has had its full 60 days to resolve, and the blocks
+    keep their usual lengths counting back from there.
+    """
+    test_end = observed_through - timedelta(days=LABEL_HORIZON_DAYS)
+    valid_end = test_end - timedelta(days=TEST_BLOCK_DAYS)
+    train_end = valid_end - timedelta(days=VALID_BLOCK_DAYS)
+    return Split(train_end=train_end, valid_end=valid_end, test_end=test_end)
+
+
+def block_masks(labels: pd.DataFrame, split: Split) -> dict[str, np.ndarray]:
+    """Which rows fall in each block, by intake time alone."""
+    intake = labels["intakeAt"]
+    return {
+        "train": (intake <= split.train_end).to_numpy(),
+        "valid": ((intake > split.train_end) & (intake <= split.valid_end)).to_numpy(),
+        "test": ((intake > split.valid_end) & (intake < split.test_end)).to_numpy(),
+    }
+
+
+def fit_candidate(
+    params: dict[str, Any],
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    x_valid: np.ndarray,
+    y_valid: np.ndarray,
+    feature_names: list[str],
+) -> LGBMClassifier:
+    """Fit one configuration, stopping early on the validation block.
+
+    ``n_estimators`` is a ceiling. Training stops once validation AUC has not
+    improved for ``EARLY_STOPPING_ROUNDS`` rounds and the best iteration is the
+    one kept, exported and scored.
+    """
+    model = LGBMClassifier(**BASE_PARAMS, **params)
+    model.fit(
+        x_train,
+        y_train,
+        eval_X=x_valid,
+        eval_y=y_valid,
+        eval_metric="auc",
+        feature_name=feature_names,
+        callbacks=[early_stopping(stopping_rounds=EARLY_STOPPING_ROUNDS, verbose=False)],
+    )
+    return model
 
 
 def train_target(
     target: str,
+    fit_features: np.ndarray,
     features: np.ndarray,
     labels: pd.DataFrame,
     derived: pd.DataFrame,
-    split: Split,
+    masks: dict[str, np.ndarray],
     feature_names: list[str],
 ) -> dict[str, Any]:
-    """Fit, calibrate on validation, evaluate on a later block."""
-    observable = labels[target].notna().to_numpy()
-    intake = labels["intakeAt"]
+    """Choose settings and tree count on validation, calibrate there, test later.
 
-    is_train = observable & (intake <= split.train_end).to_numpy()
-    is_valid = observable & (intake > split.train_end).to_numpy() & (
-        intake <= split.valid_end
-    ).to_numpy()
-    is_test = observable & (intake > split.valid_end).to_numpy()
-
+    ``fit_features`` is the matrix the trees are fitted on: identical to
+    ``features`` except that the training rows carry out-of-fold breed history.
+    Validation and test rows are read from ``features``, the representation the
+    web runtime reproduces.
+    """
+    is_train, is_valid, is_test = masks["train"], masks["valid"], masks["test"]
     y = labels[target].to_numpy()
+    x_valid, y_valid = features[is_valid], y[is_valid]
 
-    # Small trees and early stopping, chosen together. The validation block is
-    # the later-in-time one the calibrator also uses, so the number of trees is
-    # picked against data the model has not seen rather than against its own
-    # training loss, and the exported artefact stays a file a person can open.
-    model = LGBMClassifier(
-        n_estimators=600,
-        learning_rate=0.04,
-        num_leaves=15,
-        max_depth=6,
-        min_child_samples=60,
-        subsample=0.85,
-        subsample_freq=1,
-        colsample_bytree=0.7,
-        reg_lambda=5.0,
-        random_state=RANDOM_SEED,
-        n_jobs=1,
-        verbose=-1,
-    )
-    model.fit(
-        features[is_train],
-        y[is_train],
-        eval_X=features[is_valid],
-        eval_y=y[is_valid],
-        eval_metric="auc",
-        feature_name=feature_names,
-        callbacks=[early_stopping(stopping_rounds=40, verbose=False)],
+    # Small trees and early stopping, chosen together, and a small grid over
+    # depth and learning rate compared on the same later-in-time validation
+    # block the calibrator uses. Every choice is made against data the model
+    # has not been fitted on, the test block is not looked at until the winner
+    # is fixed, and the exported artefact stays a file a person can open.
+    tuning: list[dict[str, Any]] = []
+    best: tuple[float, int, LGBMClassifier, dict[str, Any]] | None = None
+    for params in SEARCH_GRID:
+        candidate = fit_candidate(
+            params, fit_features[is_train], y[is_train], x_valid, y_valid, feature_names
+        )
+        raw = candidate.predict_proba(x_valid)[:, 1]
+        auc = float(roc_auc_score(y_valid, raw))
+        trees = int(candidate.booster_.num_trees())
+        tuning.append(
+            {
+                "learningRate": params["learning_rate"],
+                "maxDepth": params["max_depth"],
+                "numLeaves": params["num_leaves"],
+                "trees": trees,
+                "validRocAuc": auc,
+                "validLogLoss": float(log_loss(y_valid, np.clip(raw, 1e-9, 1 - 1e-9))),
+            }
+        )
+        # Highest validation AUC wins; on a tie, the smaller model.
+        if best is None or auc > best[0] or (auc == best[0] and trees < best[1]):
+            best = (auc, trees, candidate, params)
+
+    assert best is not None
+    _, _, model, chosen = best
+    print(
+        f"  {target}: chose learning_rate={chosen['learning_rate']} "
+        f"max_depth={chosen['max_depth']} num_leaves={chosen['num_leaves']} "
+        f"(validation AUC {best[0]:.4f} over {len(SEARCH_GRID)} configurations)"
     )
 
-    raw_valid = model.predict_proba(features[is_valid])[:, 1]
+    raw_valid = model.predict_proba(x_valid)[:, 1]
     calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
-    calibrator.fit(raw_valid, y[is_valid])
+    calibrator.fit(raw_valid, y_valid)
 
     raw_test = model.predict_proba(features[is_test])[:, 1]
     cal_test = calibrator.predict(raw_test)
@@ -725,9 +1001,22 @@ def train_target(
             "y": [float(v) for v in calibrator.y_thresholds_],
         },
         "test": metrics_for(y[is_test], cal_test),
-        "validation": metrics_for(y[is_valid], calibrator.predict(raw_valid)),
+        "validation": metrics_for(y_valid, calibrator.predict(raw_valid)),
         "subgroups": subgroup_metrics(derived[is_test], y[is_test], cal_test),
         "featureImportance": importance,
+        "hyperparameters": {
+            "learningRate": chosen["learning_rate"],
+            "maxDepth": chosen["max_depth"],
+            "numLeaves": chosen["num_leaves"],
+            "maxTrees": BASE_PARAMS["n_estimators"],
+            "trees": int(model.booster_.num_trees()),
+            "earlyStoppingRounds": EARLY_STOPPING_ROUNDS,
+            "minChildSamples": BASE_PARAMS["min_child_samples"],
+            "subsample": BASE_PARAMS["subsample"],
+            "colsampleBytree": BASE_PARAMS["colsample_bytree"],
+            "regLambda": BASE_PARAMS["reg_lambda"],
+        },
+        "tuning": tuning,
         "_masks": {"train": is_train, "valid": is_valid, "test": is_test},
         "_model": model,
         "_calibrator": calibrator,
@@ -791,22 +1080,40 @@ def main() -> None:
     derived = derived[confident].reset_index(drop=True)
     labels = labels[confident].reset_index(drop=True)
 
-    specs = build_feature_spec(derived)
+    # The split comes first, because everything learned from data below is
+    # learned from the training block alone.
+    latest_intake = labels["intakeAt"].max()
+    split = make_split(observed_through)
+    masks = block_masks(labels, split)
+    print(
+        f"  observed through {observed_through.date()}  split train<= {split.train_end.date()}  "
+        f"valid<= {split.valid_end.date()}  test< {split.test_end.date()}"
+    )
+    excluded = int((~(masks["train"] | masks["valid"] | masks["test"])).sum())
+    print(
+        f"  {excluded} intakes from the last {LABEL_HORIZON_DAYS} days are inside the label "
+        "horizon and held out of every block"
+    )
+    check_no_censoring(labels, masks)
+
+    train_rows = masks["train"]
+    specs = build_feature_spec(derived[train_rows])
+    specs += breed_history_specs(
+        derived.loc[train_rows, "breed"],
+        labels.loc[train_rows, "adopted_within_30d"],
+        labels.loc[train_rows, "adoptionDays"],
+    )
     features = materialise(derived, specs)
+    fit_features = out_of_fold_breed_history(derived, labels, train_rows, features, specs)
     feature_names = [s["name"] for s in specs]
     print(f"  features={len(feature_names)} rows={features.shape[0]}")
-
-    latest_intake = labels["intakeAt"].max()
-    split = Split(
-        train_end=latest_intake - timedelta(days=185),
-        valid_end=latest_intake - timedelta(days=95),
-    )
-    print(f"  split train<= {split.train_end.date()}  valid<= {split.valid_end.date()}")
 
     results = {}
     for target in ("long_stay_60d", "adopted_within_30d"):
         print(f"Training {target}...")
-        results[target] = train_target(target, features, labels, derived, split, feature_names)
+        results[target] = train_target(
+            target, fit_features, features, labels, derived, masks, feature_names
+        )
 
     # Golden vectors: real rows plus the probabilities this script computed for
     # them. The web test suite replays these through the TypeScript evaluator
@@ -842,7 +1149,7 @@ def main() -> None:
             "validStart": (split.train_end + timedelta(seconds=1)).isoformat(),
             "validEnd": split.valid_end.isoformat(),
             "testStart": (split.valid_end + timedelta(seconds=1)).isoformat(),
-            "testEnd": latest_intake.isoformat(),
+            "testEnd": (split.test_end - timedelta(seconds=1)).isoformat(),
             "trainRows": int(results["long_stay_60d"]["_masks"]["train"].sum()),
             "validRows": int(results["long_stay_60d"]["_masks"]["valid"].sum()),
             "testRows": int(results["long_stay_60d"]["_masks"]["test"].sum()),
@@ -856,6 +1163,8 @@ def main() -> None:
                 "validation": result["validation"],
                 "subgroups": result["subgroups"],
                 "featureImportance": result["featureImportance"],
+                "hyperparameters": result["hyperparameters"],
+                "tuning": result["tuning"],
             }
             for target, result in results.items()
         },
