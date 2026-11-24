@@ -4,6 +4,12 @@ Format follows Mitchell et al., "Model Cards for Model Reporting", FAT\* 2019.
 Every number here is read from `results/MEASURED_RESULTS.json` and was measured on
 a held-out temporal block, not estimated.
 
+> **This card describes the archive research model**, trained on the legacy
+> Austin system's episodes from October 2013 to March 2022. It is **not** the
+> model the website serves. Austin moved to ShelterBuddy in May 2025 and the live
+> site is scored by a separate model trained on the current feed; its card is
+> [`07_LIVE_MODEL_CARD.md`](07_LIVE_MODEL_CARD.md).
+
 **Model version:** `sc-adopt30-2022-03-04-a1`
 **Date:** 12 September 2026
 **Owner:** Davis Higgins, DTSC 3601, University of North Carolina at Charlotte

@@ -90,8 +90,11 @@ decision.
 
 ### `load_intakes(path) -> DataFrame`
 
-Reads an Austin intakes CSV. Column names are normalised to `snake_case`, the
-Socrata timestamp (`"01/03/2019 04:19:00 PM"`) is parsed into `intake_datetime`
+Reads an Austin intakes CSV. Only the columns that need a parse of their own
+(timestamp, month, date of birth, age) and the two identifiers (animal ID, name)
+are read as text; every other column keeps the type pandas infers, so numbers
+are not stored as one string per cell. Column names are normalised to
+`snake_case`, the Socrata timestamp (`"01/03/2019 04:19:00 PM"`) is parsed into `intake_datetime`
 (with a loose second pass for any row the strict format misses), and the
 free-text age is converted to `age_upon_intake_days` with
 [`parse_age_to_days`](#parse_age_to_daysraw---float).
@@ -286,20 +289,28 @@ Returns an **unfitted** estimator by name:
 |---|---|
 | `"prior"` | predicts the training base rate — the bar to clear |
 | `"logistic"`, `"logistic_simple"` | `build_preprocessor` + L2 logistic regression |
-| `"lightgbm"` | `build_preprocessor` + `LGBMClassifier` (600 trees, lr 0.05, 48 leaves) — the production model |
-| `"xgboost"` | `build_preprocessor` + `XGBClassifier` (hist) |
+| `"lightgbm"` | `build_preprocessor` + `LGBMClassifier` (up to 600 trees, lr 0.05, 48 leaves) — the production model |
+| `"xgboost"` | `build_preprocessor` + `XGBClassifier` (hist, up to 600 trees) |
 
 `build_preprocessor(feature_columns)` median-imputes (with missing indicators)
 and scales numerics, and one-hot encodes categoricals (`min_frequency=25`,
 unknown levels ignored). Every model shares it, so score differences come from
 the model and not from preprocessing.
 
-### `fit_calibrated(base_model, x_train, y_train, x_valid, y_valid) -> (base, calibrated)`
+### `fit_calibrated(base_model, x_train, y_train, x_valid, y_valid, early_stopping_rounds=50) -> (base, calibrated)`
 
 Fits the model on train, then fits an **isotonic** calibrator on the validation
 block with the fitted model frozen (`FrozenEstimator`, or `cv="prefit"` on older
 scikit-learn). Calibrating on the training data would hide overfitting. The
 calibrated model is what turns a score of 0.2 into "about one in five".
+
+LightGBM and XGBoost models (bare, or as the last step of a pipeline) are
+**early stopped** on the same validation block: training halts once validation
+log loss has not improved for `early_stopping_rounds` rounds and the best
+iteration is kept, so `n_estimators=600` is a ceiling rather than a fixed count.
+For a pipeline, the preprocessing is fitted on the training block only and then
+applied to the validation block. Pass `early_stopping_rounds=None` to train the
+full count. Other models are fitted as before.
 
 ### `evaluate_binary(y_true, y_prob, queue_sizes=(20, 50, 100)) -> dict`
 
@@ -309,7 +320,7 @@ The full metric set for one target on one block: `n`, `positive_rate`,
 
 | Metric helper | How it works |
 |---|---|
-| `expected_calibration_error(y, p, bins=20)` | equal-frequency bins; size-weighted mean of \|mean predicted − observed rate\| |
+| `expected_calibration_error(y, p, bins=20, min_bin_size=20)` | equal-frequency bins; size-weighted mean of \|mean predicted − observed rate\|. If `bins` would leave fewer than `min_bin_size` rows in a bin, it uses the largest bin count that does not, and logs a warning |
 | `calibration_slope_intercept(y, p)` | logistic regression of the label on logit(p); slope 1, intercept 0 is perfect |
 | `precision_at_k(y, p, k)` | positive rate among the top-k scores — the hit rate of a k-animal queue |
 | `lift_at_k(y, p, k)` | `precision_at_k / base rate` — how much better than picking at random |
@@ -318,7 +329,9 @@ The full metric set for one target on one block: `n`, `positive_rate`,
 
 Percentile bootstrap interval for one metric, and a *paired* bootstrap of the
 AUC difference between two models scored on the same animals (with a two-sided
-p-value).
+p-value). A resample that contains only one class has no AUC and is skipped;
+both functions log a warning giving how many of the `n_boot` resamples were
+skipped, and raise a `ValueError` if none was usable.
 
 ### `subgroup_metrics(frame, y_true, y_prob, group_columns, min_size=200) -> DataFrame`
 
@@ -430,7 +443,8 @@ None is needed to run anything above.
 The live site at <https://secondc.vercel.app> re-implements the serving path in
 TypeScript so the Next.js server can score open stays without a Python runtime. The model is
 trained by `analysis/20_train_shelterbuddy.py` and exported to
-`web/src/data/model/model.json`.
+`web/src/data/model/model.json`; [`07_LIVE_MODEL_CARD.md`](07_LIVE_MODEL_CARD.md)
+is its model card.
 
 | Module | Main exports | How it works |
 |---|---|---|
@@ -442,7 +456,7 @@ trained by `analysis/20_train_shelterbuddy.py` and exported to
 | `lib/austin/time.ts` | `sourceTimestampToUtcMs`, `austinNowFloating`, `hoursSinceUtc` | Austin's floating timestamps are America/Chicago wall time; converted before any comparison |
 | `lib/austin/status.ts` | `buildDataStatus(input)`, `statusHeadline` | `live` / `delayed` / `unavailable` / `historical_demo` — no state lets stale data wear the live label |
 | `lib/model/evaluator.ts` | `rawScore`, `predictProbability`, `applyCalibration`, `predictCalibrated` | walks the exported LightGBM trees, sums leaf values, applies the sigmoid, then the isotonic map |
-| `lib/model/features.ts` | `buildEpisodeContext`, `deriveRow`, `buildFeatureVector`, `scoreability` | the same intake-time features as training, in the same order |
+| `lib/model/features.ts` | `buildEpisodeContext`, `deriveRow`, `buildFeatureVector`, `scoreability` | the same intake-time features as training, in the same order; `numeric`, `indicator` and `lookup` specs (the breed history tables travel in the artifact) |
 | `lib/model/registry.server.ts` | `loadScoringModel`, `scoreEpisodes`, `riskBand` | scores eligible open stays; golden vectors from the trainer are replayed in `tests/model-parity.test.ts` |
 | `lib/metrics/registry.ts` | `metric(id)`, `allMetrics()` | one definition per figure (meaning, unit, formula, window, sample, limitation, source) |
 | `lib/planner.ts` | `buildPlan`, `scenarioAdoptions`, `buildCsv`, `csvCell` | capacity-bounded outreach plan; uplift in percentage points capped at 100 %; CSV cells escaped against formula injection |

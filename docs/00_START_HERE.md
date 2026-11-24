@@ -52,7 +52,7 @@ The single best artefact to open next is
 | 1 | `deliverables/SecondChance_final_paper.pdf` | The whole thing, 12 pages |
 | 2 | `presentation/SecondChance_Final_Presentation.pptx` | The five minute version, with a timed script beside it |
 | 3 | `results/SecondChance_demo.html` | The working product, no server needed |
-| 4 | `docs/01_MODEL_CARD.md` | What the model is, what it is not, and where it is worse |
+| 4 | `docs/01_MODEL_CARD.md` | What the model is, what it is not, and where it is worse (archive model; the live site's model is in `docs/07_LIVE_MODEL_CARD.md`) |
 | 5 | `docs/05_DECISION_LOG.md` | Every choice that could have gone the other way, including the ones that were wrong first |
 
 ### If you want to run it
@@ -97,7 +97,7 @@ push. A number edited in the paper and not in the pipeline fails there.
 | Train on SageMaker or EC2 | `src/secondchance/pipeline/handlers.py` | Transient training jobs, model registry, a promotion gate that does not auto-promote |
 | Interpret the model | `analysis/06_interpret.py`, `docs/01_MODEL_CARD.md` | SHAP, permutation importance, partial dependence, subgroup performance |
 | Monitoring and evaluation pipeline | `src/secondchance/monitor/` | Input drift, performance drift, six CloudWatch alarms, an LLM review, and a human in the loop |
-| Well-commented deployable repository | all of it | 366 tests, 94 percent coverage, ruff clean under PEP 8 and PEP 257, CI on every push |
+| Well-commented deployable repository | all of it | 383 tests, 94 percent coverage, ruff clean under PEP 8 and PEP 257, CI on every push |
 | Present results | `presentation/`, `deliverables/` | A deck with a timed script, and six documents |
 | Cite correctly | `deliverables/source/06_final_paper.md` | 20 references, every one verified against the publisher's own record |
 
@@ -208,6 +208,7 @@ docs/
   04_DATA_DICTIONARY.md   all 58 features, generated from the built matrix
   05_DECISION_LOG.md      every choice that could have gone the other way
   06_LLM_EVALUATION.md    what the language model did and what it was worth
+  07_LIVE_MODEL_CARD.md   the model the website serves, trained on the ShelterBuddy feeds
 ```
 
 ### Everything else
@@ -215,7 +216,7 @@ docs/
 ```
 sql/          the warehouse: schema, staging, episodes, analytics
 infra/        the whole AWS deployment as one SAM template
-tests/        366 tests
+tests/        383 tests
 scripts/      publish_baseline.py, verify_numbers.py, build_data_dictionary.py
 results/      MEASURED_RESULTS.json, 14 figures, 22 tables
 data/         raw CSVs, the built matrices, and the breed reference

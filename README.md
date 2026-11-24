@@ -326,7 +326,7 @@ Runnable examples live in [`bin/`](bin), documented in [`bin/README.md`](bin/REA
 | [`secondchance.cli`](docs/API_REFERENCE.md#9-command-line-tool--secondchancecli) | `audit`, `build`, `train`, `score`, `monitor` | The pipeline from the command line |
 | [`web/src/lib`](docs/API_REFERENCE.md#11-web-app-modules-typescript) | `buildShelterBuddyEpisodes`, `scoreEpisodes`, `buildPlan` | The live site's data path, scoring and planner in TypeScript |
 
-Further documentation in [`docs/`](docs): the [model card](docs/01_MODEL_CARD.md), [data dictionary](docs/04_DATA_DICTIONARY.md), [decision log](docs/05_DECISION_LOG.md), [AWS runbook](docs/02_AWS_SETUP_RUNBOOK.md), [cost model](docs/03_COST_MODEL.md) and [LLM evaluation](docs/06_LLM_EVALUATION.md). Every module and function in `src/` also carries a docstring explaining what it does and why.
+Further documentation in [`docs/`](docs): the [live model card](docs/07_LIVE_MODEL_CARD.md) for the model the website serves, the [archive model card](docs/01_MODEL_CARD.md) for the 2013 to 2022 research model, [data dictionary](docs/04_DATA_DICTIONARY.md), [decision log](docs/05_DECISION_LOG.md), [AWS runbook](docs/02_AWS_SETUP_RUNBOOK.md), [cost model](docs/03_COST_MODEL.md) and [LLM evaluation](docs/06_LLM_EVALUATION.md). Every module and function in `src/` also carries a docstring explaining what it does and why.
 
 <br />
 
@@ -356,7 +356,7 @@ make data       # download the raw archive CSVs, about 40 MB, once
 make all        # reproduce every number, figure, PDF and the demo site
 ```
 
-About 35 minutes on two cores, random seed 20260820 throughout. `make help` lists every target; the pipeline is ten plain scripts that can be rerun individually (`make episodes`, `make features`, `make train`, …). `analysis/20_train_shelterbuddy.py` trains and exports the model the web app actually serves.
+About 35 minutes on two cores, random seed 20260820 throughout. `make help` lists every target; the pipeline is ten plain scripts that can be rerun individually (`make episodes`, `make features`, `make train`, …). `analysis/20_train_shelterbuddy.py` trains and exports the model the web app actually serves; [`docs/07_LIVE_MODEL_CARD.md`](docs/07_LIVE_MODEL_CARD.md) is its model card.
 
 <br />
 
@@ -379,8 +379,8 @@ bin/                     runnable examples: quickstart, CLI walkthrough, surviva
 data/sample/             small synthetic dataset in the Austin export format, for the quickstart
 data/reference/          the structured breed reference used by the breed features
 analysis/                the numbered research scripts, plus 20_train_shelterbuddy.py
-tests/                   373 Python tests
-docs/                    API reference, model card, runbook, cost model, data dictionary, decision log
+tests/                   383 Python tests
+docs/                    API reference, live and archive model cards, runbook, cost model, data dictionary, decision log
 deliverables/            paper, literature review, reviews, outline, work plan (built to PDF)
 results/                 MEASURED_RESULTS.json, figures, tables
 sql/  infra/  scripts/   warehouse SQL, the SAM template, verification scripts
@@ -393,9 +393,9 @@ sql/  infra/  scripts/   warehouse SQL, the SAM template, verification scripts
 ## Testing
 
 ```bash
-cd web && npm test          # 58 unit tests: episodes, model parity, Austin time and freshness,
+cd web && npm test          # 62 unit tests: episodes, model parity, Austin time and freshness,
                             # cohort metrics, horizon labels, planner maths, CSV safety
-make check                  # Python: lint, type check, 373 tests, 95% coverage
+make check                  # Python: lint, type check, 383 tests, 95% coverage
 pytest tests/test_bin_examples.py   # just the bin/ examples, in seconds
 ```
 
@@ -407,7 +407,7 @@ The tests that matter most are the ones guarding silent errors: a wrong intake�
 
 ## The research behind it
 
-The project began as a study of the full Austin archive (October 2013 to March 2022, 136,898 episodes) under the previous shelter system. Those findings still stand and are kept in `deliverables/` and `docs/`; the archive model is **not** the one scoring the site, because the source system, schema and animal-ID namespace all changed in May 2025.
+The project began as a study of the full Austin archive (October 2013 to March 2022, 136,898 episodes) under the previous shelter system. Those findings still stand and are kept in `deliverables/` and `docs/`; the archive model is **not** the one scoring the site, because the source system, schema and animal-ID namespace all changed in May 2025. The model that does score the site is documented in [`docs/07_LIVE_MODEL_CARD.md`](docs/07_LIVE_MODEL_CARD.md).
 
 1. **The standard estimator is wrong here, by a lot.** Fifty-one percent of exits are not adoptions. Treating transfers as ordinary censoring overstates 30-day adoption by 23.7 percentage points; by one year the naive estimator says 98.8 percent of arrivals are adopted, the correct figure is 48.3.
 2. **Calibration failed before discrimination.** Frozen on 2018 data and run into March 2020, the model's ranking barely moved (AUC 0.778 → 0.789) while its probabilities drifted up to 7.6 points. A dashboard watching AUC alone would have called it healthy.
