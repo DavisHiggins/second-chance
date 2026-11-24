@@ -47,6 +47,19 @@ log = logging.getLogger(__name__)
 
 RANDOM_SEED = 20260820
 
+# The boosted models are built with a 600 tree ceiling, not a 600 tree budget.
+# ``fit_calibrated`` watches the validation block while they train and stops
+# once validation log loss has not improved for this many rounds, then keeps the
+# best iteration. That stops the ensemble from memorising the training block and
+# makes training faster, and it uses the same held-out block the calibrator
+# already reads, so no extra data is consumed.
+EARLY_STOPPING_ROUNDS = 50
+
+# Smallest number of rows an equal-frequency calibration bin may hold. Below
+# this, one bin's observed rate is a handful of coin flips and the ECE it feeds
+# is noise. See ``expected_calibration_error``.
+MIN_CALIBRATION_BIN_SIZE = 20
+
 
 @dataclass(frozen=True)
 class TemporalSplit:
@@ -138,6 +151,11 @@ def make_model(name: str, feature_columns: Sequence[str], scale_pos_weight: floa
         feature_columns: the columns the preprocessor should expect.
         scale_pos_weight: positive class weight, used only by the boosted models
             on the heavily imbalanced long stay target.
+
+    The boosted models are configured with ``n_estimators=600`` as an upper
+    bound. When they are trained through ``fit_calibrated`` they stop early on
+    the validation block, so the number of trees actually kept is chosen by
+    held-out data rather than fixed in advance.
     """
     if name == "prior":
         # Predicts the training base rate for every animal. This is the number a
@@ -216,16 +234,58 @@ def make_model(name: str, feature_columns: Sequence[str], scale_pos_weight: floa
     raise ValueError(f"Unknown model name {name!r}")
 
 
-def expected_calibration_error(y_true: np.ndarray, y_prob: np.ndarray, bins: int = 20) -> float:
+def expected_calibration_error(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    bins: int = 20,
+    min_bin_size: int = MIN_CALIBRATION_BIN_SIZE,
+) -> float:
     """Bin predictions and average the gap between predicted and observed rate.
 
     Equal frequency bins rather than equal width, so that the metric is not
     dominated by the empty region above 0.9 where a long stay model puts almost
     nothing.
+
+    Every bin must hold at least ``min_bin_size`` rows. On a small sample, such
+    as a subgroup or a short monitoring window, twenty bins can leave a few
+    animals in each, and the observed rate in a bin of five is too noisy to
+    measure calibration against. When that happens the bin count is reduced to
+    the largest number that keeps every bin at the minimum, and a warning says
+    so, rather than reporting an unreliable number as if it were a
+    twenty-bin ECE.
+
+    Args:
+        y_true: binary outcomes.
+        y_prob: predicted probabilities, same length as ``y_true``.
+        bins: requested number of equal-frequency bins.
+        min_bin_size: smallest number of rows any bin may hold.
+
+    Returns:
+        The weighted mean absolute gap between predicted and observed rates.
     """
+    y_true = np.asarray(y_true, dtype=float)
+    y_prob = np.asarray(y_prob, dtype=float)
+    n = len(y_prob)
+    if n == 0:
+        return float("nan")
+
+    # np.array_split makes the smallest bin floor(n / bins) rows long.
+    if n // bins < min_bin_size:
+        usable = max(1, n // min_bin_size)
+        log.warning(
+            "ECE requested %d bins for %d rows, which leaves %d row(s) in the smallest "
+            "bin (minimum %d). Using %d bins instead.",
+            bins,
+            n,
+            n // bins,
+            min_bin_size,
+            usable,
+        )
+        bins = usable
+
     order = np.argsort(y_prob)
     y_true, y_prob = y_true[order], y_prob[order]
-    chunks = np.array_split(np.arange(len(y_prob)), bins)
+    chunks = np.array_split(np.arange(n), bins)
     total = 0.0
     for chunk in chunks:
         if len(chunk) == 0:
@@ -331,8 +391,40 @@ def bootstrap_metric(
             draws[i] = np.nan
             continue
         draws[i] = compute(y_true[idx], y_prob[idx])
-    valid = draws[~np.isnan(draws)]
+    valid = _usable_draws(draws, f"bootstrap_metric({metric})")
     return point, float(np.percentile(valid, 2.5)), float(np.percentile(valid, 97.5))
+
+
+def _usable_draws(draws: np.ndarray, label: str) -> np.ndarray:
+    """Drop the skipped resamples, and say how many there were.
+
+    A resample that happens to contain only one class has no AUC, so it is
+    skipped. On a balanced sample that almost never happens. On a heavily
+    imbalanced one, or a small subgroup, it can happen often, and the interval is
+    then built from fewer draws than were asked for. That used to happen
+    silently. It now logs a warning with the count, and refuses outright when no
+    resample was usable, rather than letting ``np.percentile`` fail on an empty
+    array with an error that names neither cause.
+    """
+    skipped = int(np.isnan(draws).sum())
+    valid: np.ndarray = np.asarray(draws[~np.isnan(draws)], dtype=float)
+    if valid.size == 0:
+        raise ValueError(
+            f"{label}: all {len(draws)} bootstrap resamples contained a single class, "
+            "so no interval can be computed. The sample is too small or too "
+            "imbalanced for this metric."
+        )
+    if skipped:
+        log.warning(
+            "%s: skipped %d of %d bootstrap resamples (%.1f%%) because they contained a "
+            "single class; the interval uses the remaining %d.",
+            label,
+            skipped,
+            len(draws),
+            100.0 * skipped / len(draws),
+            valid.size,
+        )
+    return valid
 
 
 def delong_style_paired_bootstrap(
@@ -359,7 +451,7 @@ def delong_style_paired_bootstrap(
             diffs[i] = np.nan
             continue
         diffs[i] = roc_auc_score(y_true[idx], prob_a[idx]) - roc_auc_score(y_true[idx], prob_b[idx])
-    valid = diffs[~np.isnan(diffs)]
+    valid = _usable_draws(diffs, "delong_style_paired_bootstrap")
     return {
         "auc_difference": float(observed),
         "ci_low": float(np.percentile(valid, 2.5)),
@@ -370,12 +462,79 @@ def delong_style_paired_bootstrap(
     }
 
 
+def _boosted_library(estimator) -> str | None:
+    """Return "lightgbm" or "xgboost" for a boosted classifier, else None."""
+    module = type(estimator).__module__.split(".")[0]
+    return module if module in {"lightgbm", "xgboost"} else None
+
+
+def _fit_with_early_stopping(
+    base_model,
+    x_train: pd.DataFrame,
+    y_train: np.ndarray,
+    x_valid: pd.DataFrame,
+    y_valid: np.ndarray,
+    rounds: int,
+) -> bool:
+    """Fit a boosted model, stopping once the validation block stops improving.
+
+    Works on a bare LightGBM or XGBoost classifier and on a ``Pipeline`` whose
+    final step is one. For a pipeline, the preprocessing steps are fitted on the
+    training block only and then applied to the validation block, so the early
+    stopping signal is computed on exactly the representation the trees see,
+    and nothing about the validation block leaks into the preprocessing.
+
+    Returns:
+        True if the model was fitted here, False if it is not a boosted model
+        and the caller should fit it the ordinary way.
+    """
+    if isinstance(base_model, Pipeline):
+        clf = base_model.steps[-1][1]
+        library = _boosted_library(clf)
+        if library is None:
+            return False
+        # Slicing a pipeline shares the step objects, so fitting the slice fits
+        # the steps inside ``base_model`` itself.
+        preprocess = base_model[:-1]
+        x_fit = preprocess.fit_transform(x_train, y_train)
+        x_eval = preprocess.transform(x_valid)
+    else:
+        clf = base_model
+        library = _boosted_library(clf)
+        if library is None:
+            return False
+        x_fit, x_eval = x_train, x_valid
+
+    if library == "lightgbm":
+        import lightgbm as lgb
+
+        clf.fit(
+            x_fit,
+            y_train,
+            eval_X=x_eval,
+            eval_y=y_valid,
+            eval_metric="binary_logloss",
+            callbacks=[lgb.early_stopping(stopping_rounds=rounds, verbose=False)],
+        )
+        kept = clf.best_iteration_ or clf.n_estimators
+    else:
+        clf.set_params(early_stopping_rounds=rounds)
+        clf.fit(x_fit, y_train, eval_set=[(x_eval, y_valid)], verbose=False)
+        kept = clf.best_iteration + 1
+
+    log.info(
+        "%s stopped early: kept %d of at most %d trees", library, kept, clf.n_estimators
+    )
+    return True
+
+
 def fit_calibrated(
     base_model,
     x_train: pd.DataFrame,
     y_train: np.ndarray,
     x_valid: pd.DataFrame,
     y_valid: np.ndarray,
+    early_stopping_rounds: int | None = EARLY_STOPPING_ROUNDS,
 ):
     """Fit on train, then fit an isotonic calibrator on the validation block.
 
@@ -383,8 +542,19 @@ def fit_calibrated(
     leaves the already fitted model alone and learns only the monotone map from
     raw score to probability, using data the model has never seen. Calibrating on
     the training block instead would be a slow motion way of lying to ourselves.
+
+    LightGBM and XGBoost models, bare or as the last step of a pipeline, are
+    also early stopped on the validation block: training halts once validation
+    log loss has not improved for ``early_stopping_rounds`` rounds and the best
+    iteration is kept, so ``n_estimators`` is a ceiling rather than a fixed
+    count. Pass ``early_stopping_rounds=None`` to train for the full count.
+    Other models are fitted exactly as before.
     """
-    base_model.fit(x_train, y_train)
+    stopped = early_stopping_rounds is not None and _fit_with_early_stopping(
+        base_model, x_train, y_train, x_valid, y_valid, early_stopping_rounds
+    )
+    if not stopped:
+        base_model.fit(x_train, y_train)
     try:
         # scikit-learn 1.6 and later: wrap the fitted estimator so the calibrator
         # cannot refit it.

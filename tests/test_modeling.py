@@ -150,6 +150,29 @@ def test_expected_calibration_error_catches_a_uniform_overconfidence():
     assert expected_calibration_error(y_true, y_prob) == pytest.approx(0.4, abs=1e-9)
 
 
+def test_calibration_error_uses_fewer_bins_rather_than_tiny_ones(caplog):
+    """Twenty bins over a hundred rows would put five animals in each.
+
+    The bin count drops to the largest that keeps every bin at the minimum,
+    which for a hundred rows and a minimum of twenty is five, and a warning
+    records that it happened.
+    """
+    rng = np.random.default_rng(RANDOM_SEED)
+    y_prob = rng.uniform(size=100)
+    y_true = rng.binomial(1, y_prob).astype(float)
+    with caplog.at_level("WARNING", logger="secondchance.modeling"):
+        reduced = expected_calibration_error(y_true, y_prob, bins=20)
+    assert any("Using 5 bins" in record.getMessage() for record in caplog.records)
+    assert reduced == pytest.approx(expected_calibration_error(y_true, y_prob, bins=5))
+
+
+def test_calibration_error_keeps_the_requested_bins_on_a_large_sample(scored_sample, caplog):
+    y_true, y_prob = scored_sample
+    with caplog.at_level("WARNING", logger="secondchance.modeling"):
+        expected_calibration_error(y_true, y_prob, bins=20)
+    assert not caplog.records
+
+
 def test_calibration_error_is_small_on_a_genuinely_calibrated_sample(scored_sample):
     y_true, y_prob = scored_sample
     assert expected_calibration_error(y_true, y_prob) < 0.03
@@ -218,6 +241,38 @@ def test_paired_bootstrap_finds_no_difference_between_a_model_and_itself():
     assert result["p_value"] > 0.5
 
 
+def test_bootstrap_warns_when_resamples_are_skipped(caplog):
+    """An imbalanced sample loses resamples to single-class draws, and says so.
+
+    Two positives in sixty rows: roughly one resample in eleven contains no
+    positive at all and has no AUC. The interval is still computed from the
+    rest, but the shortfall is reported rather than silent.
+    """
+    rng = np.random.default_rng(RANDOM_SEED)
+    y_true = np.zeros(60)
+    y_true[:2] = 1.0
+    y_prob = rng.uniform(size=60)
+    with caplog.at_level("WARNING", logger="secondchance.modeling"):
+        _, low, high = bootstrap_metric(y_true, y_prob, n_boot=200)
+    assert low <= high
+    assert any("skipped" in record.getMessage() for record in caplog.records)
+
+
+def test_bootstrap_is_quiet_when_nothing_is_skipped(scored_sample, caplog):
+    y_true, y_prob = scored_sample
+    with caplog.at_level("WARNING", logger="secondchance.modeling"):
+        bootstrap_metric(y_true, y_prob, n_boot=50)
+    assert not caplog.records
+
+
+def test_bootstrap_refuses_when_no_resample_is_usable():
+    """An empty set of draws is an error with a reason, not a numpy traceback."""
+    from secondchance.modeling import _usable_draws
+
+    with pytest.raises(ValueError, match="single class"):
+        _usable_draws(np.full(10, np.nan), "test")
+
+
 def test_paired_bootstrap_detects_a_real_difference():
     """A score with noise added has to lose to the clean one, decisively."""
     rng = np.random.default_rng(RANDOM_SEED)
@@ -281,7 +336,11 @@ def test_calibration_fixes_an_overconfident_tree_ensemble():
         n_estimators=400, num_leaves=63, min_child_samples=2,
         learning_rate=0.2, verbose=-1, random_state=RANDOM_SEED,
     )
-    base, calibrated = fit_calibrated(overconfident, x_train, y_train, x_valid, y_valid)
+    # Early stopping is switched off on purpose: this test needs a model that
+    # has been allowed to overfit, to show the calibrator repairing it.
+    base, calibrated = fit_calibrated(
+        overconfident, x_train, y_train, x_valid, y_valid, early_stopping_rounds=None
+    )
 
     raw = base.predict_proba(x_test)[:, 1]
     cooked = calibrated.predict_proba(x_test)[:, 1]
@@ -315,6 +374,60 @@ def test_every_named_model_builds_and_fits(name):
     probabilities = model.predict_proba(frame)[:, 1]
     assert probabilities.shape == (400,)
     assert np.all((probabilities >= 0) & (probabilities <= 1))
+
+
+def _noisy_blocks(n_train: int = 1500, n_valid: int = 800):
+    """Train and validation blocks where only one weak feature carries signal.
+
+    Six hundred trees on this would memorise the training block, so a working
+    early stop has to cut the ensemble well short of the ceiling.
+    """
+    rng = np.random.default_rng(RANDOM_SEED)
+
+    def draw(n: int) -> tuple[pd.DataFrame, np.ndarray]:
+        frame = pd.DataFrame(
+            {
+                "age_at_intake_days": rng.normal(500, 200, n),
+                "animal_type": rng.choice(["Dog", "Cat"], n),
+            }
+        )
+        p = 1.0 / (1.0 + np.exp(-(frame["age_at_intake_days"].to_numpy() - 500) / 400))
+        return frame, rng.binomial(1, p)
+
+    return (*draw(n_train), *draw(n_valid))
+
+
+@pytest.mark.parametrize("name", ["lightgbm", "xgboost"])
+def test_boosted_models_stop_early_on_the_validation_block(name):
+    """600 trees is a ceiling, not a budget."""
+    columns = ["age_at_intake_days", "animal_type"]
+    x_train, y_train, x_valid, y_valid = _noisy_blocks()
+    model = make_model(name, columns)
+    base, calibrated = fit_calibrated(model, x_train, y_train, x_valid, y_valid)
+
+    clf = base.named_steps["clf"]
+    kept = clf.best_iteration_ if name == "lightgbm" else clf.best_iteration + 1
+    assert 0 < kept < 600, f"{name} kept {kept} trees"
+    probabilities = calibrated.predict_proba(x_valid)[:, 1]
+    assert np.all((probabilities >= 0) & (probabilities <= 1))
+
+
+def test_early_stopping_can_be_switched_off():
+    columns = ["age_at_intake_days", "animal_type"]
+    x_train, y_train, x_valid, y_valid = _noisy_blocks()
+    full, _ = fit_calibrated(
+        make_model("lightgbm", columns), x_train, y_train, x_valid, y_valid,
+        early_stopping_rounds=None,
+    )
+    stopped, _ = fit_calibrated(make_model("lightgbm", columns), x_train, y_train, x_valid, y_valid)
+
+    # Without a validation signal LightGBM records no best iteration and keeps
+    # growing until it runs out of splits, far past where early stopping halts.
+    assert not full.named_steps["clf"].best_iteration_
+    assert (
+        full.named_steps["clf"].booster_.num_trees()
+        > stopped.named_steps["clf"].booster_.num_trees()
+    )
 
 
 def test_an_unknown_model_name_is_refused():
