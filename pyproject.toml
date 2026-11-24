@@ -25,7 +25,10 @@ dependencies = [
     "pandas>=2.1",
     "pyarrow>=14.0",
     "scikit-learn>=1.4",
-    "lightgbm>=4.1",
+    # 4.7 is the first release whose scikit-learn API accepts eval_X / eval_y,
+    # which the early-stopped training in modeling.py and
+    # analysis/20_train_shelterbuddy.py both use (eval_set is deprecated there).
+    "lightgbm>=4.7",
     "xgboost>=2.0",
     "lifelines>=0.28",
     "scipy>=1.11",
