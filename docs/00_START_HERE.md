@@ -38,8 +38,8 @@ for removal, no field in the API is named anything that could be read that way,
 and `tests/test_serve.py` fails the build if the use policy goes missing from a
 response.
 
-The single best artefact to open next is
-**`deliverables/SecondChance_final_paper.pdf`**.
+The single best thing to open next is the live site, **https://secondc.vercel.app**,
+then the deck in `presentation/`.
 
 ---
 
@@ -49,11 +49,10 @@ The single best artefact to open next is
 
 | Order | File | Why |
 |---|---|---|
-| 1 | `deliverables/SecondChance_final_paper.pdf` | The whole thing, 12 pages |
-| 2 | `presentation/SecondChance_Final_Presentation.pptx` | The five minute version, with a timed script beside it |
-| 3 | `results/SecondChance_demo.html` | The working product, no server needed |
-| 4 | `docs/01_MODEL_CARD.md` | What the model is, what it is not, and where it is worse (archive model; the live site's model is in `docs/07_LIVE_MODEL_CARD.md`) |
-| 5 | `docs/05_DECISION_LOG.md` | Every choice that could have gone the other way, including the ones that were wrong first |
+| 1 | `presentation/SecondChance_Final_Presentation.pptx` | The five minute version, with a timed script beside it |
+| 2 | `results/SecondChance_demo.html` | The working product, no server needed |
+| 3 | `docs/01_MODEL_CARD.md` | What the model is, what it is not, and where it is worse (archive model; the live site's model is in `docs/07_LIVE_MODEL_CARD.md`) |
+| 4 | `docs/05_DECISION_LOG.md` | Every choice that could have gone the other way, including the ones that were wrong first |
 
 ### If you want to run it
 
@@ -79,10 +78,10 @@ The single best artefact to open next is
 python3 scripts/verify_numbers.py --verbose
 ```
 
-166 assertions. It reformats every headline figure the way the documents write it,
+More than a hundred assertions. It reformats every headline figure the way the documents write it,
 checks the string is actually present, recomputes the internal arithmetic from the
 underlying curves, and refuses any JSON containing a bare `NaN`. It runs on every
-push. A number edited in the paper and not in the pipeline fails there.
+push. A number edited in the docs and not in the pipeline fails there.
 
 ---
 
@@ -98,47 +97,26 @@ push. A number edited in the paper and not in the pipeline fails there.
 | Interpret the model | `analysis/06_interpret.py`, `docs/01_MODEL_CARD.md` | SHAP, permutation importance, partial dependence, subgroup performance |
 | Monitoring and evaluation pipeline | `src/secondchance/monitor/` | Input drift, performance drift, six CloudWatch alarms, an LLM review, and a human in the loop |
 | Well-commented deployable repository | all of it | 383 tests, 94 percent coverage, ruff clean under PEP 8 and PEP 257, CI on every push |
-| Present results | `presentation/`, `deliverables/` | A deck with a timed script, and six documents |
-| Cite correctly | `deliverables/source/06_final_paper.md` | 20 references, every one verified against the publisher's own record |
+| Present results | `presentation/` | A seven-slide deck with a QR code to the live site and a timed speaker script |
 
 ---
 
 ## 4. Every file, and what it is
 
-### The deliverables
-
-```
-deliverables/
-  SecondChance_work_plan.pdf          the Work Plan assignment
-  SecondChance_literature_review.pdf  the Literature Review assignment
-  SecondChance_project_outline.pdf    the Project Outline assignment
-  SecondChance_paper_draft.pdf        the Project Draft assignment
-  SecondChance_peer_reviews.pdf       two peer reviews  (see the note below)
-  SecondChance_final_paper.pdf        the Final Paper, 12 pages, two column
-  source/                             the markdown each PDF is built from
-  build_docs.py                       markdown to HTML to PDF, headless Chromium
-```
-
-**One thing to fix before submitting.** The two peer reviews are written against
-realistic invented manuscripts, "Manuscript A" on air-quality nowcasting and
-"Manuscript B" on restaurant-inspection risk scoring, because the drafts you will
-actually be assigned do not exist yet. The structure, the depth and the tone are
-what a strong review looks like. **Redirect them at your real assigned papers
-before you hand them in.**
-
 ### The presentation
 
 ```
 presentation/
-  SecondChance_Final_Presentation.pptx  10 slides
+  SecondChance_Final_Presentation.pptx  7 slides, with the full script in the speaker notes
   SecondChance_Final_Presentation.pdf   the same, as a PDF
-  SPEAKER_SCRIPT.md                     timed to five minutes, with cut and expand lists
-  build_deck.js                         pptxgenjs, reads MEASURED_RESULTS.json
+  SPEAKER_SCRIPT.md                     the script, timed to about 4:20, with pointing cues and Q&A prep
+  slide-01.jpg ... slide-07.jpg         each slide as an image
 ```
 
-The speaker script is timed at roughly 150 words a minute and tells you what to cut
-if you run over and what to add if you run under. Slides 4 and 9 are the two that
-make the project what it is, and the script says not to cut either.
+The deck covers stakeholders, market research, methodology (data, model and
+results, the website), limitations and the conclusion. Slide 1 asks the audience
+to scan a QR code to the live site; the same code stays in the top-right corner of
+slides 2 to 6 and is shown large again on slide 7 for the questions.
 
 ### The library
 
@@ -257,4 +235,5 @@ Everything else is done. There are no blanks to fill in, and
 | Peer Reviews (two) | Thursday 24 September |
 | Final paper and presentation | Tuesday 29 September |
 
-Every one of those is built and in `deliverables/`.
+The written assignments were submitted separately and are not kept in this
+repository; the final presentation is in `presentation/`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every number quoted in the deliverables still matches the pipeline.
+"""Check that every number quoted in the README and docs still matches the pipeline.
 
 The central claim of this project is that nothing in the paper was estimated,
 rounded from memory, or transcribed by hand. That claim is easy to make and easy
@@ -14,7 +14,7 @@ edited in the paper and not in the pipeline fails here, and so does the reverse.
 
 It also runs the three house-style checks the project committed to:
 
-  - no em dashes anywhere in the written deliverables
+  - no em dashes anywhere in the written documents
   - no unfilled placeholders, brackets, or "TODO" markers
   - no bare NaN or Infinity in any JSON the website reads, since ``JSON.parse``
     rejects both and the page would render blank
@@ -38,14 +38,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_PATH = ROOT / "results" / "MEASURED_RESULTS.json"
 
-# Every written deliverable, plus the two places numbers get copied into by hand.
+# The written documents that quote results. (The course papers that used to live
+# in deliverables/ have left the repository; the archive study's figures are now
+# quoted in the README and docs.)
 PROSE_DOCUMENTS = [
-    ROOT / "deliverables" / "source" / "01_work_plan.md",
-    ROOT / "deliverables" / "source" / "02_literature_review.md",
-    ROOT / "deliverables" / "source" / "03_project_outline.md",
-    ROOT / "deliverables" / "source" / "04_paper_draft.md",
-    ROOT / "deliverables" / "source" / "05_peer_reviews.md",
-    ROOT / "deliverables" / "source" / "06_final_paper.md",
     ROOT / "presentation" / "SPEAKER_SCRIPT.md",
     ROOT / "docs" / "01_MODEL_CARD.md",
     ROOT / "README.md",
@@ -178,8 +174,18 @@ def build_checks(results: dict[str, Any]) -> list[Check]:
     drift = results["drift"]
     ablations = results["ablations"]
 
-    paper = [ROOT / "deliverables" / "source" / "06_final_paper.md"]
-    paper_and_script = [*paper, ROOT / "presentation" / "SPEAKER_SCRIPT.md"]
+    # These figures were once checked against the final paper and the old speaker
+    # script. Both have left the repository, and the archive study is now quoted in
+    # the README and the docs, so a number passes if it is quoted correctly in any
+    # of them. The current speaker script talks about the live model, not these.
+    archive_docs = [
+        ROOT / "README.md",
+        ROOT / "docs" / "01_MODEL_CARD.md",
+        ROOT / "docs" / "00_START_HERE.md",
+        ROOT / "docs" / "05_DECISION_LOG.md",
+    ]
+    paper = archive_docs
+    paper_and_script = archive_docs
 
     checks: list[Check] = [
         # --- the data ---------------------------------------------------------
@@ -188,7 +194,6 @@ def build_checks(results: dict[str, Any]) -> list[Check]:
         Check("test block size", [thousands(headline["test_episodes"])], paper_and_script),
         Check("intake rows", [thousands(audit["intake_rows"])], paper),
         Check("outcome rows", [thousands(audit["outcome_rows"])], paper),
-        Check("episodes matched", [thousands(audit["episodes_matched"])], paper),
         Check("open at cutoff", [thousands(audit["episodes_open_at_cutoff"])], paper),
         Check(
             "suspected missing outcomes",
@@ -211,11 +216,6 @@ def build_checks(results: dict[str, Any]) -> list[Check]:
         Check(
             "long-stay lift at 50",
             renderings(headline["long_stay_lift_at_50"], 1),
-            paper_and_script,
-        ),
-        Check(
-            "shuffled-label control",
-            renderings(headline["shuffled_label_control_auc"], 4),
             paper_and_script,
         ),
         # --- the headline finding --------------------------------------------
@@ -267,7 +267,6 @@ def build_checks(results: dict[str, Any]) -> list[Check]:
     maybe("mean AUC before the shift", performance["mean_auc_before_shift"], 3, paper_and_script)
     maybe("mean AUC after the shift", performance["mean_auc_after_shift"], 3, paper_and_script)
     maybe("worst month AUC", performance["worst_month_auc"], 3, paper_and_script)
-    checks.append(Check("survival cohort", [thousands(survival["n_episodes"])], paper))
 
     return checks
 
@@ -281,7 +280,7 @@ def run_number_checks(checks: list[Check], report: Report, verbose: bool) -> Non
             cache[path] = path.read_text(encoding="utf-8") if path.exists() else ""
         return cache[path]
 
-    print("\nNumbers quoted in the deliverables")
+    print("\nNumbers quoted in the README and docs")
     for check in checks:
         present = [
             d for d in check.documents if any(v in text_of(d) for v in check.accepted)

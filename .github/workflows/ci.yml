@@ -80,7 +80,7 @@ jobs:
 
     # This is the check that matters most for a project whose central claim is
     # "every number here was measured". It re-reads MEASURED_RESULTS.json and
-    # asserts that the figures quoted in the written deliverables still agree with
+    # asserts that the figures quoted in the README and docs still agree with
     # it. A number edited in the paper and not in the pipeline fails here.
     steps:
       - uses: actions/checkout@v4

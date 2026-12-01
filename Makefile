@@ -25,7 +25,7 @@ WEATHER  := $(RAW)/austin_weather_USW00013958.csv
 .DEFAULT_GOAL := help
 .PHONY: help setup data sample quickstart episodes features train ablations survival interpret drift \
         timefeatures figures export analysis all test lint format typecheck verify check \
-        docs deck demo baseline dictionary package clean clean-results
+        demo baseline dictionary package clean clean-results
 
 # -----------------------------------------------------------------------------
 
@@ -107,13 +107,7 @@ $(RESULTS)/MEASURED_RESULTS.json: analysis/10_export.py $(TABLES)/interpretabili
 analysis: export  ## Run the whole analysis pipeline
 	@echo "Analysis complete. Every number is in $(RESULTS)/MEASURED_RESULTS.json"
 
-# --- deliverables -------------------------------------------------------------
-
-docs: $(RESULTS)/MEASURED_RESULTS.json  ## Build the six PDF deliverables
-	$(PYTHON) deliverables/build_docs.py
-
-deck: $(RESULTS)/MEASURED_RESULTS.json  ## Build the presentation
-	cd presentation && node build_deck.js
+# --- builds -------------------------------------------------------------------
 
 demo: $(RESULTS)/MEASURED_RESULTS.json  ## Build the standalone website demo
 	$(PYTHON) website_build_package/build_demo.py
@@ -138,7 +132,7 @@ format:  ## Apply the safe automatic fixes
 typecheck:  ## Static type check
 	$(PYTHON) -m mypy src/secondchance
 
-verify:  ## Check every number quoted in the deliverables against the pipeline
+verify:  ## Check every number quoted in the docs against the pipeline
 	$(PYTHON) scripts/verify_numbers.py --strict
 	$(PYTHON) scripts/build_data_dictionary.py --check
 

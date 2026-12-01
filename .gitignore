@@ -51,7 +51,6 @@ package-lock.json
 !/web/package-lock.json
 
 # Build intermediates for the PDFs
-deliverables/_html/
 
 # Secrets. There should never be one in this repository, and .env.example is the
 # documented shape rather than a real file.

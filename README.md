@@ -381,7 +381,7 @@ data/reference/          the structured breed reference used by the breed featur
 analysis/                the numbered research scripts, plus 20_train_shelterbuddy.py
 tests/                   383 Python tests
 docs/                    API reference, live and archive model cards, runbook, cost model, data dictionary, decision log
-deliverables/            paper, literature review, reviews, outline, work plan (built to PDF)
+presentation/            the final deck (.pptx and .pdf), slide images and the timed speaker script
 results/                 MEASURED_RESULTS.json, figures, tables
 sql/  infra/  scripts/   warehouse SQL, the SAM template, verification scripts
 ```
@@ -407,7 +407,7 @@ The tests that matter most are the ones guarding silent errors: a wrong intakeâ€
 
 ## The research behind it
 
-The project began as a study of the full Austin archive (October 2013 to March 2022, 136,898 episodes) under the previous shelter system. Those findings still stand and are kept in `deliverables/` and `docs/`; the archive model is **not** the one scoring the site, because the source system, schema and animal-ID namespace all changed in May 2025. The model that does score the site is documented in [`docs/07_LIVE_MODEL_CARD.md`](docs/07_LIVE_MODEL_CARD.md).
+The project began as a study of the full Austin archive (October 2013 to March 2022, 136,898 episodes) under the previous shelter system. Those findings still stand and are documented in `docs/`; the archive model is **not** the one scoring the site, because the source system, schema and animal-ID namespace all changed in May 2025. The model that does score the site is documented in [`docs/07_LIVE_MODEL_CARD.md`](docs/07_LIVE_MODEL_CARD.md).
 
 1. **The standard estimator is wrong here, by a lot.** Fifty-one percent of exits are not adoptions. Treating transfers as ordinary censoring overstates 30-day adoption by 23.7 percentage points; by one year the naive estimator says 98.8 percent of arrivals are adopted, the correct figure is 48.3.
 2. **Calibration failed before discrimination.** Frozen on 2018 data and run into March 2020, the model's ranking barely moved (AUC 0.778 â†’ 0.789) while its probabilities drifted up to 7.6 points. A dashboard watching AUC alone would have called it healthy.
