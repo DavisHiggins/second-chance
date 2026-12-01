@@ -144,9 +144,19 @@ async function loadCurrentShelterData(): Promise<CurrentShelterData> {
 
     logFailure("austin.current.unavailable", { detail }, cause);
 
+    // The rows could not be read, but the portal's small metadata record
+    // usually can (and is cached), so the status still carries when Austin
+    // last published. That keeps the header showing a real refresh time.
+    const [intakeMeta, outcomeMeta] = await Promise.all([
+      fetchDatasetMetadata(CURRENT_INTAKES).catch(() => ({ rowsUpdatedAt: null })),
+      fetchDatasetMetadata(CURRENT_OUTCOMES).catch(() => ({ rowsUpdatedAt: null })),
+    ]);
+
     const status = buildDataStatus({
       intakesUpdatedAt: null,
       outcomesUpdatedAt: null,
+      intakesPublisherUpdatedAt: intakeMeta.rowsUpdatedAt,
+      outcomesPublisherUpdatedAt: outcomeMeta.rowsUpdatedAt,
       retrievedAt: null,
       intakeRowsRetrieved: null,
       outcomeRowsRetrieved: null,

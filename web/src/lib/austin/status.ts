@@ -125,6 +125,27 @@ function earliest(a: string | null | undefined, b: string | null | undefined): s
   return left <= right ? (a as string) : (b as string);
 }
 
+/**
+ * When the current feeds were last published, read the same way the status
+ * does: the earlier of the two portal `rowsUpdatedAt` values, so the answer
+ * is never fresher than the staler feed. Used by the freshness endpoint.
+ */
+export function publicationOf(
+  intakesPublisherUpdatedAt: string | null | undefined,
+  outcomesPublisherUpdatedAt: string | null | undefined,
+): string | null {
+  return earliest(intakesPublisherUpdatedAt, outcomesPublisherUpdatedAt);
+}
+
+/**
+ * The mode a known publication time implies. The chip uses it when the rows
+ * themselves could not be read: the feed's refresh time is still known and
+ * still the accurate thing to show.
+ */
+export function modeForPublication(ageHours: number): Extract<DataMode, "live" | "delayed"> {
+  return ageHours > FRESH_WINDOW_HOURS ? "delayed" : "live";
+}
+
 export function buildDataStatus(input: StatusInput, now: number = Date.now()): DataStatus {
   const sources: SourceDataset[] = [
     {

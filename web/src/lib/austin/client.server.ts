@@ -100,7 +100,21 @@ async function requestPage(
     }
 
     if (response.ok) {
-      const body: unknown = await response.json();
+      // The body is several megabytes and arrives after the headers. A
+      // connection dropped part way through ("TypeError: terminated") is as
+      // transient as a failed connect, so it is retried the same way rather
+      // than failing the whole snapshot.
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch (cause) {
+        lastError = new SocrataError(
+          `body of ${dataset.id} was cut off: ${String(cause)}`,
+          dataset.id,
+          response.status,
+        );
+        continue;
+      }
       if (!Array.isArray(body)) {
         throw new SocrataError(`expected an array from ${dataset.id}`, dataset.id, response.status);
       }

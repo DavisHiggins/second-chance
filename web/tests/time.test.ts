@@ -7,7 +7,7 @@ import {
   toUtcMs,
   utcToAustinFloating,
 } from "@/lib/austin/time";
-import { buildDataStatus } from "@/lib/austin/status";
+import { buildDataStatus, dataAsOf, modeForPublication, publicationOf } from "@/lib/austin/status";
 import { formatInstant, formatSourceTime, hoursSince } from "@/lib/format";
 import type { DataQualityCounts } from "@/lib/austin/current-inventory";
 
@@ -165,5 +165,40 @@ describe("freshness status", () => {
     });
     expect(status.mode).toBe("unavailable");
     expect(status.problem).toBe("boom");
+  });
+
+  it("keeps the feed's refresh time when the rows could not be read", () => {
+    const status = buildDataStatus(
+      {
+        intakesUpdatedAt: null,
+        outcomesUpdatedAt: null,
+        intakesPublisherUpdatedAt: "2026-09-15T15:00:16.000Z",
+        outcomesPublisherUpdatedAt: "2026-09-15T14:00:20.000Z",
+        retrievedAt: null,
+        intakeRowsRetrieved: null,
+        outcomeRowsRetrieved: null,
+        quality: null,
+        model: MODEL,
+        failure: "boom",
+      },
+      Date.parse("2026-09-15T16:00:20.000Z"),
+    );
+    expect(status.mode).toBe("unavailable");
+    expect(dataAsOf(status)).toBe("2026-09-15T14:00:20.000Z");
+    expect(status.publisherAgeHours).toBeCloseTo(2, 5);
+  });
+});
+
+describe("header chip time", () => {
+  it("reads the staler of the two feeds as the publication time", () => {
+    expect(publicationOf("2026-09-15T15:00:16.000Z", "2026-09-15T14:00:20.000Z")).toBe("2026-09-15T14:00:20.000Z");
+    expect(publicationOf(null, "2026-09-15T14:00:20.000Z")).toBe("2026-09-15T14:00:20.000Z");
+    expect(publicationOf(null, null)).toBeNull();
+  });
+
+  it("labels a known publication by its age, never as unavailable", () => {
+    expect(modeForPublication(0.4)).toBe("live");
+    expect(modeForPublication(3)).toBe("live");
+    expect(modeForPublication(3.5)).toBe("delayed");
   });
 });

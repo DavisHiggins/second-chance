@@ -588,7 +588,8 @@ export const CONTACT = {
 export const STATUS = {
   liveLabel: "Live Austin feed",
   delayedLabel: "Austin feed delayed",
-  unavailableLabel: "Live data unavailable",
+  /** The chip before a refresh time is known; it never says the data is unavailable. */
+  feedLabel: "Austin feed",
   historicalLabel: "Historical demonstration",
   scoringLive: "Scoring live",
   scoringInProgress: "Model update in progress",

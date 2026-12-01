@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { formatInstant, formatRelativeAge, formatShortAge } from "@/lib/format";
 import { STATUS } from "@/lib/content";
 import { toUtcMs } from "@/lib/austin/time";
-import { dataAsOf, type DataMode, type DataStatus } from "@/lib/austin/status";
+import { dataAsOf, modeForPublication, type DataStatus } from "@/lib/austin/status";
+import type { FreshnessResponse } from "@/app/api/freshness/route";
 import { StatusIcon, type StatusTone } from "@/components/ui/Status";
 
 /**
@@ -15,30 +16,70 @@ import { StatusIcon, type StatusTone } from "@/components/ui/Status";
  * behind it presented a three-year-old fixture as the current shelter. The
  * mode below has no value that lets stale or synthetic data wear the live
  * label, and the chip is the one element in the product that pulses: it is
- * reserved for the case where the screen might be misleading you.
+ * reserved for the case where the feed is running late.
  *
  * The time it shows is the publisher's last write when Austin reported one,
  * otherwise the newest row stamp, both read on Austin's clock with the zone
  * named. A new request from this site does not count as a new publication.
  * The age is computed on the client so it keeps counting after the page was
- * served; the server-rendered copy carries no time at all. In the header it
- * is drawn in its short form ("12 min ago") inside the pill, so the chip
- * reads as a clock that is running rather than a static badge.
+ * served. In the header it is drawn in its short form ("12 min ago") inside
+ * the pill, so the chip reads as a clock that is running rather than a badge.
+ *
+ * The chip always shows when the data was last refreshed; it never says the
+ * data is unavailable. If this page's snapshot could not read the rows (a
+ * page prerendered during an outage, say), the feed's last publication is
+ * still known: the server status carries the portal's metadata time, and if
+ * even that is missing the chip asks /api/freshness, and failing that uses
+ * the last time this browser saw. The label then follows that time's age,
+ * exactly as it would for a snapshot that succeeded. Whether the page's own
+ * records loaded is the page's business, not the header's.
  */
 
-const TONE_BY_MODE: Record<DataMode, StatusTone> = {
+type ChipMode = "live" | "delayed" | "historical_demo" | "unknown";
+
+const TONE_BY_MODE: Record<ChipMode, StatusTone> = {
   live: "good",
   delayed: "warning",
   historical_demo: "serious",
-  unavailable: "critical",
+  unknown: "warning",
 };
 
-const LABEL_BY_MODE: Record<DataMode, string> = {
+const LABEL_BY_MODE: Record<ChipMode, string> = {
   live: STATUS.liveLabel,
   delayed: STATUS.delayedLabel,
   historical_demo: STATUS.historicalLabel,
-  unavailable: STATUS.unavailableLabel,
+  unknown: STATUS.feedLabel,
 };
+
+/** The last publication time this browser has seen, for the rare page that has none. */
+const LAST_KNOWN_KEY = "secondchance:last-published";
+
+function recallPublished(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_KNOWN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberPublished(iso: string): void {
+  try {
+    const known = toUtcMs(recallPublished());
+    const next = toUtcMs(iso);
+    if (next !== null && (known === null || next > known)) {
+      window.localStorage.setItem(LAST_KNOWN_KEY, iso);
+    }
+  } catch {
+    // Storage blocked: the chip still works from the page's own status.
+  }
+}
+
+interface Stamp {
+  time: string;
+  age: string;
+  short: string;
+  hours: number | null;
+}
 
 export function FreshnessChip({
   status,
@@ -60,52 +101,88 @@ export function FreshnessChip({
   /** Show the age in its short form ("12 min ago"), even when compact. */
   shortAge?: boolean;
 }) {
-  const [stamp, setStamp] = useState<{ time: string; age: string; short: string } | null>(null);
+  const own = dataAsOf(status);
+  const [fallback, setFallback] = useState<string | null>(null);
+  const [stamp, setStamp] = useState<Stamp | null>(null);
+
+  // Find a publication time when this page's snapshot has none.
+  useEffect(() => {
+    if (status.mode === "historical_demo") return;
+    if (own) {
+      rememberPublished(own);
+      return;
+    }
+    let cancelled = false;
+    const recalled = recallPublished();
+    if (recalled) setFallback(recalled);
+    fetch("/api/freshness", { cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<FreshnessResponse>) : null))
+      .then((body) => {
+        if (cancelled || !body?.publishedAt) return;
+        setFallback(body.publishedAt);
+        rememberPublished(body.publishedAt);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [own, status.mode]);
+
+  const iso = status.mode === "historical_demo" ? own : (own ?? fallback);
 
   useEffect(() => {
-    const iso = dataAsOf(status);
     if (!iso) {
       setStamp(null);
       return;
     }
     const compute = () => {
       const ms = toUtcMs(iso);
-      const hours = ms === null ? null : (Date.now() - ms) / 3_600_000;
+      const hours = ms === null ? null : Math.max(0, (Date.now() - ms) / 3_600_000);
       setStamp({
         time: formatInstant(iso),
         age: hours === null ? "" : formatRelativeAge(hours),
         short: formatShortAge(hours),
+        hours,
       });
     };
     compute();
     const timer = window.setInterval(compute, 30_000);
     return () => window.clearInterval(timer);
-  }, [status]);
+  }, [iso]);
 
-  const tone = TONE_BY_MODE[status.mode];
-  const label = LABEL_BY_MODE[status.mode];
-  const pulse = status.mode === "delayed";
+  // A snapshot that could not read the rows still has a refresh time; the
+  // chip describes that time, using the server's age until the client's own
+  // clock takes over so the first paint already carries the right label.
+  let mode: ChipMode;
+  if (status.mode !== "unavailable") {
+    mode = status.mode;
+  } else {
+    const hours = stamp?.hours ?? status.publisherAgeHours;
+    mode = hours === null || hours === undefined ? "unknown" : modeForPublication(hours);
+  }
+
+  const tone = TONE_BY_MODE[mode];
+  const label = LABEL_BY_MODE[mode];
+  const pulse = mode === "delayed";
+  const problem = status.mode === "unavailable" ? null : status.problem;
 
   const detail =
     stamp === null
       ? ""
-      : status.mode === "live"
+      : mode === "live"
         ? ` · published ${stamp.age}`
-        : status.mode === "delayed"
+        : mode === "delayed"
           ? ` · last published ${stamp.age}`
-          : status.mode === "historical_demo"
+          : mode === "historical_demo"
             ? ` · data from ${stamp.time}`
             : "";
 
   // The short age is only meaningful for a feed that is publishing.
-  const short =
-    shortAge && stamp && (status.mode === "live" || status.mode === "delayed") ? stamp.short : "";
+  const short = shortAge && stamp && (mode === "live" || mode === "delayed") ? stamp.short : "";
   const longAgeDrawn = !shortAge && !compact && showAge;
 
   // When the full age is not drawn, it moves into the tooltip rather than vanishing.
-  const tooltip = [longAgeDrawn ? null : `${label}${detail}`, status.problem]
-    .filter(Boolean)
-    .join(". ");
+  const tooltip = [longAgeDrawn ? null : `${label}${detail}`, problem].filter(Boolean).join(". ");
 
   const content = (
     <>
@@ -121,7 +198,7 @@ export function FreshnessChip({
         </span>
       ) : null}
       {stamp ? <span className="sr-only">{` Published ${stamp.time}.`}</span> : null}
-      {status.problem ? <span className="sr-only">{` ${status.problem}`}</span> : null}
+      {problem ? <span className="sr-only">{` ${problem}`}</span> : null}
     </>
   );
 
