@@ -268,11 +268,21 @@ html[data-intro="play"] .intro[data-skip="true"] {
 }
 
 .intro__caption {
+  max-width: calc(100vw - 48px);
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+  text-align: center;
   text-transform: uppercase;
   color: var(--brand-band-ink-muted);
+}
+
+/* Keep the source line on one line on a phone. */
+@media (max-width: 480px) {
+  .intro__caption {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
 }
 
 /* ---- keyframes ------------------------------------------------------------ */

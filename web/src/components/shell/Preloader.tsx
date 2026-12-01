@@ -37,8 +37,11 @@ const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp"
 /** Body children that hold no content and need not be made inert. */
 const NON_CONTENT = new Set(["SCRIPT", "STYLE", "LINK", "NOSCRIPT", "TEMPLATE"]);
 
-const DESCRIPTION = "Spots, on day one, the shelter animals likely to wait the longest for a home.";
-const PURPOSE = "A live dashboard and weekly outreach plan for Austin's shelter teams.";
+/* The first words a visitor reads about SecondChance, so they assume no prior
+   knowledge: what it does, why, and where the data comes from. */
+const DESCRIPTION = "Predicts which shelter animals are likely to wait the longest for a home.";
+const PURPOSE = "So staff know which animals to help first.";
+const SOURCE = "Live data from Austin Animal Center";
 
 function splitWordmark(label: string): { first: string; second: string } {
   const at = label.indexOf("Chance");
@@ -181,7 +184,7 @@ export function Preloader() {
           <span className="intro__bar">
             <span />
           </span>
-          <span className="intro__caption">Live City of Austin shelter data</span>
+          <span className="intro__caption">{SOURCE}</span>
         </div>
       </div>
     </div>
