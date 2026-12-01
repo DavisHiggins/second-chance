@@ -17,6 +17,7 @@ taken from.
 | `src/components/motion/RevealText.tsx` | Masked line reveal for headings (SplitText `mask: "lines"`) | `_raw/Awwwards Pack-20260628T224220Z-3-001/Awwwards Pack/Text Animations/14/code.zip` → `files/script.js` (mask technique); rhythm from the deployed Higgins Building Group `RevealText` |
 | `src/components/shell/MobileMenu.tsx` + `.menu-sheet` in `globals.css` | Layered top-down wipe (two colour layers, then the panel), links rising out of line masks, single reversible transition | Animmaster `components/navigation/navigation-menus-018-pack-002/src/files/script.js`, `styles.css` (Navigation Menus 18). Replaced the earlier circular ink-blot reveal from Navigation Menus 10. |
 | `src/components/motion/MagneticButton.tsx` | Magnetic pointer-following CTA | `_raw/Awwwards Pack-20260628T224220Z-3-001/Awwwards Pack/Physics Effects/3/code.zip` → `magnetic-button-main/src/components/gsap.jsx` |
+| `src/components/shell/Preloader.tsx` + `src/app/preloader.css` | First-visit intro: two clipped panels part along the middle to uncover the page | Animmaster `components/hero/hero-animations-020-pack-003/src/cinematic-loader-entrance/` (Hero 20, "Cinematic Loader Entrance", CodePen `animmaster_studio/pen/EaPMmrL`). That example carries its own MIT licence (© 2026 Animmaster). |
 
 ### What changed on the way in
 
@@ -47,6 +48,14 @@ The originals are demo code. Each was rewritten rather than pasted:
   first frame; the stagger is decoration only.
 * **`MagneticButton` only engages for a fine pointer**, cleans up its
   listeners, and its pull is clamped to 10px.
+* **The cinematic loader became a short brand intro.** The original runs eight
+  seconds of GSAP tweens over three "Animmaster" marquees. Only its exit, the
+  top and bottom panels clipping away from the centre, was kept. The marquees
+  became the mark, the wordmark and a two-line description, and the timeline
+  became CSS keyframes (about 4.25 seconds) that start on the first paint
+  without waiting for JavaScript. It plays once per visit, never on
+  navigation or refresh; a tap or key press skips it; reduced motion gets a
+  still card for two seconds.
 
 ### Reviewed and not adopted
 

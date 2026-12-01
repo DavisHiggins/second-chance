@@ -1,0 +1,422 @@
+/* --------------------------------------------------------------------------- */
+/* First-visit intro (components/shell/Preloader.tsx)                          */
+/* --------------------------------------------------------------------------- */
+
+/* The whole sequence is CSS so it starts on the first paint. The head
+   bootstrap sets html[data-intro="play"] only on the first page load of a
+   visit; without it (later loads, no JavaScript, no storage) none of this is
+   displayed.
+
+   Timeline, in seconds from first paint:
+     0.00  glow swells, ring draws, mark turns into place
+     0.35  wordmark letters rise out of their mask
+     0.70  description, then purpose line
+     0.90  progress hairline fills (to 2.90)
+     2.95  content lifts away; a teal seam opens across the middle
+     3.30  the two halves part, top up and bottom down
+     4.25  overlay hidden; the component removes itself
+
+   Colours are the hero ground's: they are the brand band tokens, repeated as
+   raw values only where a gradient needs alpha. */
+
+.intro {
+  display: none;
+}
+
+html[data-intro="play"] .intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: intro-hide 1ms linear 4.25s forwards;
+}
+
+html[data-intro="play"] .intro[data-skip="true"] {
+  animation: intro-vanish 0.38s ease forwards;
+}
+
+/* ---- the two halves of the ground ---------------------------------------- */
+
+.intro__half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.intro__half--top {
+  top: 0;
+  animation: intro-part-up 0.95s cubic-bezier(0.76, 0, 0.24, 1) 3.3s both;
+}
+
+.intro__half--bottom {
+  bottom: 0;
+  animation: intro-part-down 0.95s cubic-bezier(0.76, 0, 0.24, 1) 3.3s both;
+}
+
+/* Each half holds a full-height copy of the ground, so the seam is invisible
+   until it opens. */
+.intro__ground {
+  position: absolute;
+  inset-inline: 0;
+  height: 200%;
+  background:
+    radial-gradient(120% 70% at 12% 0%, rgba(79, 216, 188, 0.26) 0%, transparent 55%),
+    radial-gradient(90% 60% at 100% 20%, rgba(10, 158, 132, 0.32) 0%, transparent 60%),
+    radial-gradient(60% 40% at 50% 50%, rgba(79, 216, 188, 0.1) 0%, transparent 70%),
+    linear-gradient(160deg, var(--brand-navy) 0%, var(--brand-navy-deep) 60%, #02121f 100%);
+}
+
+.intro__half--top .intro__ground {
+  top: 0;
+}
+
+.intro__half--bottom .intro__ground {
+  bottom: 0;
+}
+
+/* The hero's contour field, centred on the mark. */
+.intro__ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgba(232, 240, 239, 0.05) 0px,
+    rgba(232, 240, 239, 0.05) 1px,
+    transparent 1px,
+    transparent 46px
+  );
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(70% 70% at 50% 50%, #000 20%, transparent 80%);
+}
+
+/* A lit edge on each half, visible only as they part. */
+.intro__half::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--brand-band-accent) 30%, #e8f0ef 50%, var(--brand-band-accent) 70%, transparent 100%);
+  box-shadow: 0 0 18px 2px rgba(79, 216, 188, 0.45);
+  opacity: 0;
+  animation: intro-fade 0.35s ease 3.25s forwards;
+}
+
+.intro__half--top::after {
+  bottom: 0;
+}
+
+.intro__half--bottom::after {
+  top: 0;
+}
+
+.intro__seam {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  margin-top: -0.5px;
+  background: linear-gradient(90deg, transparent 0%, var(--brand-band-accent) 30%, #e8f0ef 50%, var(--brand-band-accent) 70%, transparent 100%);
+  box-shadow: 0 0 14px 1px rgba(79, 216, 188, 0.5);
+  transform: scaleX(0);
+  opacity: 0;
+  animation:
+    intro-seam 0.5s cubic-bezier(0.65, 0, 0.35, 1) 2.95s forwards,
+    intro-fade-out 0.25s ease 3.35s forwards;
+}
+
+/* ---- the centred content -------------------------------------------------- */
+
+.intro__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--brand-band-ink);
+  animation: intro-leave 0.42s cubic-bezier(0.5, 0, 0.75, 0) 2.95s forwards;
+}
+
+.intro__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(84px, 20vw, 104px);
+  aspect-ratio: 1;
+  margin-bottom: 30px;
+}
+
+.intro__glow {
+  position: absolute;
+  inset: -70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(79, 216, 188, 0.3), rgba(79, 216, 188, 0.08) 55%, transparent 75%);
+  opacity: 0;
+  animation: intro-glow 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro__ring {
+  position: absolute;
+  inset: -20%;
+  width: 140%;
+  height: 140%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.intro__ring circle {
+  fill: none;
+  stroke: var(--brand-band-accent);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.85;
+  animation: intro-draw 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+}
+
+.intro__logo {
+  position: relative;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  animation: intro-logo 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+}
+
+.intro__word {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.02em 0.06em 0.1em;
+  font-family: var(--font-sans);
+  font-size: clamp(2.3rem, 7.2vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+.intro__char {
+  display: inline-block;
+  color: var(--brand-band-ink);
+  transform: translateY(115%);
+  animation: intro-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.35s + var(--i, 0) * 0.035s) forwards;
+}
+
+.intro__char--accent {
+  color: var(--brand-band-accent);
+}
+
+.intro__line {
+  max-width: 40ch;
+  text-wrap: balance;
+  margin-top: 18px;
+  font-size: clamp(1rem, 2.6vw, 1.1875rem);
+  line-height: 1.5;
+  color: #d3dfe2;
+  opacity: 0;
+  animation: intro-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.7s forwards;
+}
+
+.intro__purpose {
+  max-width: 46ch;
+  text-wrap: balance;
+  margin-top: 8px;
+  font-size: clamp(0.875rem, 2.2vw, 0.975rem);
+  line-height: 1.5;
+  color: var(--brand-band-ink-muted);
+  opacity: 0;
+  animation: intro-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.85s forwards;
+}
+
+.intro__foot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(36px, calc(env(safe-area-inset-bottom) + 20px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  animation: intro-fade 0.6s ease 0.9s forwards;
+}
+
+.intro__bar {
+  display: block;
+  width: 168px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(232, 240, 239, 0.14);
+}
+
+.intro__bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand-teal), var(--brand-band-accent));
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: intro-fill 2s cubic-bezier(0.65, 0, 0.35, 1) 0.9s forwards;
+}
+
+.intro__caption {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand-band-ink-muted);
+}
+
+/* ---- keyframes ------------------------------------------------------------ */
+
+@keyframes intro-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes intro-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.72) rotate(-60deg);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes intro-rise {
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes intro-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-18px);
+    filter: blur(4px);
+  }
+}
+
+@keyframes intro-seam {
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-part-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes intro-part-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes intro-hide {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes intro-vanish {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---- reduced motion ------------------------------------------------------- */
+
+/* Nothing moves: the mark and copy are simply there, the halves never part,
+   and the whole card is gone after about two seconds. (The global rule in
+   globals.css already collapses every animation to an instant; the delays
+   here decide when each instant happens.) */
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro="play"] .intro {
+    animation: intro-vanish 0.01ms linear 1.9s forwards;
+  }
+  .intro__half,
+  .intro__half::after,
+  .intro__seam,
+  .intro__content,
+  .intro__content * {
+    animation: none !important;
+  }
+  .intro__logo,
+  .intro__line,
+  .intro__purpose,
+  .intro__foot,
+  .intro__glow {
+    opacity: 1;
+  }
+  .intro__char {
+    transform: none;
+  }
+  .intro__ring circle {
+    stroke-dashoffset: 0;
+  }
+  .intro__bar > span {
+    transform: scaleX(1);
+  }
+  .intro__seam,
+  .intro__half::after {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import "./globals.css";
+import "./preloader.css";
 import { getShelterView } from "@/lib/shelter.server";
 import { SHELL } from "@/lib/content";
 import Header from "@/components/shell/Header";
@@ -8,8 +9,10 @@ import Footer from "@/components/shell/Footer";
 import Providers from "@/components/shell/Providers";
 import PageTransition from "@/components/shell/PageTransition";
 import RefreshOnReturn from "@/components/shell/RefreshOnReturn";
+import Preloader from "@/components/shell/Preloader";
 import { DEFAULT_DENSITY, DEFAULT_THEME, PREFERENCES_BOOTSTRAP } from "@/components/shell/Preferences";
 import { buildQualityRows } from "@/lib/qualityRows";
+import { PAGE_BOOTSTRAP } from "@/lib/pageBootstrap";
 
 const DESCRIPTION =
   "Reads the City of Austin's public shelter records and estimates which animals may wait longest, so staff attention goes where it changes an outcome.";
@@ -81,9 +84,12 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCES_BOOTSTRAP }} />
+        {/* Scroll restoration and the once-per-visit intro, decided before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: PAGE_BOOTSTRAP }} />
       </head>
       <body className="min-h-screen">
         <Providers>
+          <Preloader />
           <a
             href="#main"
             className="t-small sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-md)] focus:px-4 focus:py-2"
