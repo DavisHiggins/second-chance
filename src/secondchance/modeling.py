@@ -49,11 +49,19 @@ RANDOM_SEED = 20260820
 
 # The boosted models are built with a 600 tree ceiling, not a 600 tree budget.
 # ``fit_calibrated`` watches the validation block while they train and stops
-# once validation log loss has not improved for this many rounds, then keeps the
+# once validation ROC AUC has not improved for this many rounds, then keeps the
 # best iteration. That stops the ensemble from memorising the training block and
 # makes training faster, and it uses the same held-out block the calibrator
 # already reads, so no extra data is consumed.
+#
+# AUC rather than log loss, because the boosted models are trained to rank and
+# the isotonic step that follows is what makes the probabilities honest. Log
+# loss would judge the raw, uncalibrated probabilities, and for the long stay
+# target, trained with ``scale_pos_weight`` near 12 so that it deliberately
+# over-predicts positives, unweighted validation log loss gets worse with every
+# tree even while the ranking improves. Stopping on it kept three trees.
 EARLY_STOPPING_ROUNDS = 50
+EARLY_STOPPING_METRIC = "auc"
 
 # Smallest number of rows an equal-frequency calibration bin may hold. Below
 # this, one bin's observed rate is a handful of coin flips and the ECE it feeds
@@ -505,20 +513,25 @@ def _fit_with_early_stopping(
             return False
         x_fit, x_eval = x_train, x_valid
 
+    # The evaluation metric only decides when to stop; it does not change the
+    # objective the trees are fitted to. Setting it on the estimator replaces the
+    # library default (log loss), so AUC is the one signal early stopping reads.
     if library == "lightgbm":
         import lightgbm as lgb
 
+        clf.set_params(metric=EARLY_STOPPING_METRIC)
         clf.fit(
             x_fit,
             y_train,
             eval_X=x_eval,
             eval_y=y_valid,
-            eval_metric="binary_logloss",
-            callbacks=[lgb.early_stopping(stopping_rounds=rounds, verbose=False)],
+            callbacks=[
+                lgb.early_stopping(stopping_rounds=rounds, first_metric_only=True, verbose=False)
+            ],
         )
         kept = clf.best_iteration_ or clf.n_estimators
     else:
-        clf.set_params(early_stopping_rounds=rounds)
+        clf.set_params(eval_metric=EARLY_STOPPING_METRIC, early_stopping_rounds=rounds)
         clf.fit(x_fit, y_train, eval_set=[(x_eval, y_valid)], verbose=False)
         kept = clf.best_iteration + 1
 
@@ -545,7 +558,7 @@ def fit_calibrated(
 
     LightGBM and XGBoost models, bare or as the last step of a pipeline, are
     also early stopped on the validation block: training halts once validation
-    log loss has not improved for ``early_stopping_rounds`` rounds and the best
+    ROC AUC has not improved for ``early_stopping_rounds`` rounds and the best
     iteration is kept, so ``n_estimators`` is a ceiling rather than a fixed
     count. Pass ``early_stopping_rounds=None`` to train for the full count.
     Other models are fitted exactly as before.

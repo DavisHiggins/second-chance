@@ -306,7 +306,7 @@ calibrated model is what turns a score of 0.2 into "about one in five".
 
 LightGBM and XGBoost models (bare, or as the last step of a pipeline) are
 **early stopped** on the same validation block: training halts once validation
-log loss has not improved for `early_stopping_rounds` rounds and the best
+ROC AUC has not improved for `early_stopping_rounds` rounds and the best
 iteration is kept, so `n_estimators=600` is a ceiling rather than a fixed count.
 For a pipeline, the preprocessing is fitted on the training block only and then
 applied to the validation block. Pass `early_stopping_rounds=None` to train the
