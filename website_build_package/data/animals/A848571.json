@@ -1,0 +1,119 @@
+{
+  "animal_id": "A848571",
+  "episode_id": "A848571-1",
+  "name": "Noelia",
+  "name_is_shelter_assigned": true,
+  "animal_type": "Dog",
+  "breed": "Dogo Argentino Mix",
+  "breed_primary_group": "Foundation Stock Service",
+  "color": "White/Black",
+  "age_band": "adult",
+  "age_at_intake_days": 1095.8,
+  "sex_upon_intake": "Intact Female",
+  "intake_type": "Stray",
+  "intake_condition": "Normal",
+  "intake_datetime": "2021-12-23T08:24:00",
+  "days_in_care": 71,
+  "photo_url": null,
+  "p_adopt_7d": 0.0413,
+  "p_adopt_14d": 0.1776,
+  "p_adopt_30d": 0.2314,
+  "p_long_stay_60d": 0.3147,
+  "expected_days_in_shelter": 42.2,
+  "risk_band": "warning",
+  "drivers": [
+    {
+      "feature": "breed_bully_type",
+      "label": "carries a bully-type breed label",
+      "contribution": -0.3373,
+      "direction": "lowers"
+    },
+    {
+      "feature": "intakes_prior_30d",
+      "label": "arrived in a quiet month",
+      "contribution": 0.1692,
+      "direction": "raises"
+    },
+    {
+      "feature": "species_census_at_intake",
+      "label": "arrived when there was room for its species",
+      "contribution": 0.1191,
+      "direction": "raises"
+    },
+    {
+      "feature": "breed_weight_lb",
+      "label": "heavier than most adopters ask for",
+      "contribution": -0.1115,
+      "direction": "lowers"
+    }
+  ],
+  "survival_curve": [
+    {
+      "day": 1,
+      "still_in_shelter": null
+    },
+    {
+      "day": 7,
+      "still_in_shelter": null
+    },
+    {
+      "day": 14,
+      "still_in_shelter": null
+    },
+    {
+      "day": 30,
+      "still_in_shelter": null
+    },
+    {
+      "day": 60,
+      "still_in_shelter": null
+    },
+    {
+      "day": 90,
+      "still_in_shelter": null
+    },
+    {
+      "day": 180,
+      "still_in_shelter": null
+    }
+  ],
+  "suggested_channel": "foster recruitment",
+  "timeline": [
+    {
+      "event": "intake",
+      "at": "2021-12-23T08:24:00",
+      "detail": "Stray, Normal condition"
+    }
+  ],
+  "similar_animals": [
+    {
+      "animal_id": "A668664",
+      "name": "Xavier",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 18.0,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A698833",
+      "name": "Quiche",
+      "breed": "Pointer/Pit Bull",
+      "days_to_outcome": 148.0,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A698833",
+      "name": "Quiche",
+      "breed": "Pointer/Pit Bull",
+      "days_to_outcome": 88.2,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    }
+  ],
+  "actual_outcome": {
+    "note": "This animal's real outcome, shown in the demo only so a reviewer can check the prediction against what happened. A live deployment would not have it at scoring time.",
+    "outcome_type": null,
+    "days_to_outcome": 71.1
+  }
+}

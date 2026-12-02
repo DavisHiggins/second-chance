@@ -1,0 +1,119 @@
+{
+  "animal_id": "A845692",
+  "episode_id": "A845692-1",
+  "name": "Siegfried",
+  "name_is_shelter_assigned": true,
+  "animal_type": "Dog",
+  "breed": "Pit Bull Mix",
+  "breed_primary_group": "Not AKC recognised",
+  "color": "Red/White",
+  "age_band": "adult",
+  "age_at_intake_days": 1095.8,
+  "sex_upon_intake": "Intact Male",
+  "intake_type": "Stray",
+  "intake_condition": "Medical",
+  "intake_datetime": "2021-11-03T16:06:00",
+  "days_in_care": 120,
+  "photo_url": null,
+  "p_adopt_7d": 0.0299,
+  "p_adopt_14d": 0.0716,
+  "p_adopt_30d": 0.1685,
+  "p_long_stay_60d": 0.2793,
+  "expected_days_in_shelter": 58.1,
+  "risk_band": "warning",
+  "drivers": [
+    {
+      "feature": "intake_condition_Normal",
+      "label": "did not arrive in normal condition",
+      "contribution": -0.6389,
+      "direction": "lowers"
+    },
+    {
+      "feature": "breed_bully_type",
+      "label": "carries a bully-type breed label",
+      "contribution": -0.2597,
+      "direction": "lowers"
+    },
+    {
+      "feature": "name_length",
+      "label": "has a name on record",
+      "contribution": 0.2255,
+      "direction": "raises"
+    },
+    {
+      "feature": "name_is_shelter_assigned",
+      "label": "came in with an owner's name",
+      "contribution": 0.1168,
+      "direction": "raises"
+    }
+  ],
+  "survival_curve": [
+    {
+      "day": 1,
+      "still_in_shelter": null
+    },
+    {
+      "day": 7,
+      "still_in_shelter": null
+    },
+    {
+      "day": 14,
+      "still_in_shelter": null
+    },
+    {
+      "day": 30,
+      "still_in_shelter": null
+    },
+    {
+      "day": 60,
+      "still_in_shelter": null
+    },
+    {
+      "day": 90,
+      "still_in_shelter": null
+    },
+    {
+      "day": 180,
+      "still_in_shelter": null
+    }
+  ],
+  "suggested_channel": "foster recruitment",
+  "timeline": [
+    {
+      "event": "intake",
+      "at": "2021-11-03T16:06:00",
+      "detail": "Stray, Medical condition"
+    }
+  ],
+  "similar_animals": [
+    {
+      "animal_id": "A698533",
+      "name": "Tigerlily",
+      "breed": "Labrador Retriever/Pit Bull",
+      "days_to_outcome": 37.8,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A724558",
+      "name": "Wobbles",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 281.8,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A759729",
+      "name": "Pocky",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 182.0,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    }
+  ],
+  "actual_outcome": {
+    "note": "This animal's real outcome, shown in the demo only so a reviewer can check the prediction against what happened. A live deployment would not have it at scoring time.",
+    "outcome_type": "Transfer",
+    "days_to_outcome": 65.1
+  }
+}

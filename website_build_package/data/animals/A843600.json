@@ -16,11 +16,11 @@
   "days_in_care": 150,
   "photo_url": null,
   "p_adopt_7d": 0.0,
-  "p_adopt_14d": 0.0005,
-  "p_adopt_30d": 0.0062,
-  "p_long_stay_60d": 0.2953,
-  "expected_days_in_shelter": 53.6,
-  "risk_band": "warning",
+  "p_adopt_14d": 0.0007,
+  "p_adopt_30d": 0.0066,
+  "p_long_stay_60d": 0.5789,
+  "expected_days_in_shelter": 63.6,
+  "risk_band": "critical",
   "drivers": [
     {
       "feature": "age_at_intake_days",
@@ -87,26 +87,26 @@
   ],
   "similar_animals": [
     {
-      "animal_id": "A815364",
-      "name": "Freddie",
+      "animal_id": "A821252",
+      "name": "Wolfgang",
       "breed": "Domestic Shorthair",
-      "days_to_outcome": 37.7,
+      "days_to_outcome": 108.9,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A815365",
-      "name": "Duncan",
+      "animal_id": "A821256",
+      "name": "Pen\u00e9lope",
       "breed": "Domestic Shorthair",
-      "days_to_outcome": 37.9,
+      "days_to_outcome": 108.9,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A815366",
-      "name": "Mona",
+      "animal_id": "A821320",
+      "name": "Ichabod",
       "breed": "Domestic Shorthair",
-      "days_to_outcome": 37.7,
+      "days_to_outcome": 180.9,
       "outcome": "Adoption",
       "similarity": 1.0
     }

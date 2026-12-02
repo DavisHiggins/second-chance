@@ -1,0 +1,124 @@
+{
+  "animal_id": "A790271",
+  "episode_id": "A790271-3",
+  "name": "Riley",
+  "name_is_shelter_assigned": true,
+  "animal_type": "Dog",
+  "breed": "Pit Bull Mix",
+  "breed_primary_group": "Not AKC recognised",
+  "color": "Fawn/White",
+  "age_band": "adult",
+  "age_at_intake_days": 1095.8,
+  "sex_upon_intake": "Neutered Male",
+  "intake_type": "Stray",
+  "intake_condition": "Normal",
+  "intake_datetime": "2021-12-03T16:36:00",
+  "days_in_care": 90,
+  "photo_url": null,
+  "p_adopt_7d": 0.0536,
+  "p_adopt_14d": 0.1173,
+  "p_adopt_30d": 0.2176,
+  "p_long_stay_60d": 0.2793,
+  "expected_days_in_shelter": 48.4,
+  "risk_band": "warning",
+  "drivers": [
+    {
+      "feature": "breed_bully_type",
+      "label": "carries a bully-type breed label",
+      "contribution": -0.3144,
+      "direction": "lowers"
+    },
+    {
+      "feature": "name_is_shelter_assigned",
+      "label": "came in with an owner's name",
+      "contribution": 0.3105,
+      "direction": "raises"
+    },
+    {
+      "feature": "intakes_prior_30d",
+      "label": "arrived in a quiet month",
+      "contribution": 0.199,
+      "direction": "raises"
+    },
+    {
+      "feature": "breed_weight_lb",
+      "label": "heavier than most adopters ask for",
+      "contribution": -0.1063,
+      "direction": "lowers"
+    }
+  ],
+  "survival_curve": [
+    {
+      "day": 1,
+      "still_in_shelter": null
+    },
+    {
+      "day": 7,
+      "still_in_shelter": null
+    },
+    {
+      "day": 14,
+      "still_in_shelter": null
+    },
+    {
+      "day": 30,
+      "still_in_shelter": null
+    },
+    {
+      "day": 60,
+      "still_in_shelter": null
+    },
+    {
+      "day": 90,
+      "still_in_shelter": null
+    },
+    {
+      "day": 180,
+      "still_in_shelter": null
+    }
+  ],
+  "suggested_channel": "foster recruitment",
+  "timeline": [
+    {
+      "event": "intake",
+      "at": "2021-12-03T16:36:00",
+      "detail": "Stray, Normal condition"
+    },
+    {
+      "event": "prior_visits",
+      "at": "2021-12-03T16:36:00",
+      "detail": "2 previous visit(s) on record"
+    }
+  ],
+  "similar_animals": [
+    {
+      "animal_id": "A698533",
+      "name": "Tigerlily",
+      "breed": "Labrador Retriever/Pit Bull",
+      "days_to_outcome": 37.8,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A724558",
+      "name": "Wobbles",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 281.8,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A759729",
+      "name": "Pocky",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 182.0,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    }
+  ],
+  "actual_outcome": {
+    "note": "This animal's real outcome, shown in the demo only so a reviewer can check the prediction against what happened. A live deployment would not have it at scoring time.",
+    "outcome_type": null,
+    "days_to_outcome": 90.8
+  }
+}

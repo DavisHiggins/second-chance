@@ -15,11 +15,11 @@
   "intake_datetime": "2021-10-03T08:15:00",
   "days_in_care": 152,
   "photo_url": null,
-  "p_adopt_7d": 0.0322,
-  "p_adopt_14d": 0.1652,
-  "p_adopt_30d": 0.2565,
-  "p_long_stay_60d": 0.2953,
-  "expected_days_in_shelter": 68.1,
+  "p_adopt_7d": 0.0299,
+  "p_adopt_14d": 0.1752,
+  "p_adopt_30d": 0.2314,
+  "p_long_stay_60d": 0.2793,
+  "expected_days_in_shelter": 51.1,
   "risk_band": "warning",
   "drivers": [
     {
@@ -87,6 +87,14 @@
   ],
   "similar_animals": [
     {
+      "animal_id": "A777726",
+      "name": "Warner",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 91.0,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
       "animal_id": "A778310",
       "name": "Kissy",
       "breed": "Pit Bull Mix",
@@ -95,18 +103,10 @@
       "similarity": 1.0
     },
     {
-      "animal_id": "A782649",
-      "name": "Oreo",
-      "breed": "American Pit Bull Terrier Mix",
-      "days_to_outcome": 126.0,
-      "outcome": "Euthanasia",
-      "similarity": 1.0
-    },
-    {
-      "animal_id": "A785605",
-      "name": "Hopscotch",
-      "breed": "Labrador Retriever/Pit Bull",
-      "days_to_outcome": 223.1,
+      "animal_id": "A792640",
+      "name": "Lola",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 54.0,
       "outcome": "Adoption",
       "similarity": 1.0
     }

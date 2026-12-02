@@ -16,10 +16,10 @@
   "days_in_care": 149,
   "photo_url": null,
   "p_adopt_7d": 0.0,
-  "p_adopt_14d": 0.0005,
-  "p_adopt_30d": 0.0031,
-  "p_long_stay_60d": 0.2953,
-  "expected_days_in_shelter": 55.0,
+  "p_adopt_14d": 0.0007,
+  "p_adopt_30d": 0.0018,
+  "p_long_stay_60d": 0.3147,
+  "expected_days_in_shelter": 56.3,
   "risk_band": "warning",
   "drivers": [
     {
@@ -87,27 +87,27 @@
   ],
   "similar_animals": [
     {
-      "animal_id": "A815364",
-      "name": "Freddie",
-      "breed": "Domestic Shorthair",
-      "days_to_outcome": 37.7,
-      "outcome": "Adoption",
+      "animal_id": "A815529",
+      "name": "#1",
+      "breed": "Domestic Shorthair Mix",
+      "days_to_outcome": 0.2,
+      "outcome": "Transfer",
       "similarity": 1.0
     },
     {
-      "animal_id": "A815365",
-      "name": "Duncan",
-      "breed": "Domestic Shorthair",
-      "days_to_outcome": 37.9,
-      "outcome": "Adoption",
+      "animal_id": "A815530",
+      "name": "#2",
+      "breed": "Domestic Shorthair Mix",
+      "days_to_outcome": 0.2,
+      "outcome": "Transfer",
       "similarity": 1.0
     },
     {
-      "animal_id": "A815366",
-      "name": "Mona",
-      "breed": "Domestic Shorthair",
-      "days_to_outcome": 37.7,
-      "outcome": "Adoption",
+      "animal_id": "A815531",
+      "name": "#3",
+      "breed": "Domestic Shorthair Mix",
+      "days_to_outcome": 0.2,
+      "outcome": "Transfer",
       "similarity": 1.0
     }
   ],

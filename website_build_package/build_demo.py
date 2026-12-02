@@ -1123,7 +1123,7 @@ function renderModel() {
     `<line x1="${PAD.l}" x2="${W-PAD.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${cssv("--grid-line")}"/>
      <text x="${PAD.l-7}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="${cssv("--ink-muted")}">${v.toFixed(1)}</text>`).join("");
   document.getElementById("model-auc").innerHTML =
-    svg(W, H, `aria-label="ROC AUC by target and model. LightGBM reaches 0.803 on 30-day adoption."`) +
+    svg(W, H, `aria-label="ROC AUC by target and model. LightGBM reaches 0.801 on 30-day adoption."`) +
     gridY + `<line x1="${PAD.l}" x2="${W-PAD.r}" y1="${Y(0.5)}" y2="${Y(0.5)}" stroke="${cssv("--ink-muted")}" stroke-dasharray="4 4"/>` + bars +
     models.map(([,label,col],i) =>
       `<rect x="${PAD.l + i*116}" y="${H-18}" width="10" height="10" rx="2" fill="${cssv(col)}"/>

@@ -15,11 +15,11 @@
   "intake_datetime": "2021-12-09T13:34:00",
   "days_in_care": 84,
   "photo_url": null,
-  "p_adopt_7d": 0.1767,
-  "p_adopt_14d": 0.2762,
-  "p_adopt_30d": 0.3484,
-  "p_long_stay_60d": 0.2953,
-  "expected_days_in_shelter": 60.7,
+  "p_adopt_7d": 0.1334,
+  "p_adopt_14d": 0.2125,
+  "p_adopt_30d": 0.293,
+  "p_long_stay_60d": 0.2793,
+  "expected_days_in_shelter": 66.9,
   "risk_band": "warning",
   "drivers": [
     {
@@ -92,27 +92,27 @@
   ],
   "similar_animals": [
     {
-      "animal_id": "A646712",
-      "name": "Marley",
-      "breed": "Labrador Retriever/Flat Coat Retriever",
-      "days_to_outcome": 2.0,
+      "animal_id": "A698533",
+      "name": "Tigerlily",
+      "breed": "Labrador Retriever/Pit Bull",
+      "days_to_outcome": 37.8,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A724558",
+      "name": "Wobbles",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 281.8,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A668664",
-      "name": "Xavier",
+      "animal_id": "A759729",
+      "name": "Pocky",
       "breed": "Pit Bull Mix",
-      "days_to_outcome": 95.0,
-      "outcome": "Adoption",
-      "similarity": 1.0
-    },
-    {
-      "animal_id": "A668664",
-      "name": "Xavier",
-      "breed": "Pit Bull Mix",
-      "days_to_outcome": 18.0,
-      "outcome": "Adoption",
+      "days_to_outcome": 182.0,
+      "outcome": "Transfer",
       "similarity": 1.0
     }
   ],

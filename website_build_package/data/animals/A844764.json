@@ -16,10 +16,10 @@
   "days_in_care": 138,
   "photo_url": null,
   "p_adopt_7d": 0.0,
-  "p_adopt_14d": 0.0005,
-  "p_adopt_30d": 0.0062,
-  "p_long_stay_60d": 0.6613,
-  "expected_days_in_shelter": 60.3,
+  "p_adopt_14d": 0.0007,
+  "p_adopt_30d": 0.0066,
+  "p_long_stay_60d": 0.5789,
+  "expected_days_in_shelter": 61.8,
   "risk_band": "critical",
   "drivers": [
     {
@@ -87,26 +87,26 @@
   ],
   "similar_animals": [
     {
-      "animal_id": "A814936",
-      "name": "April",
-      "breed": "Domestic Shorthair Mix",
-      "days_to_outcome": 72.6,
+      "animal_id": "A821252",
+      "name": "Wolfgang",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 108.9,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A814937",
-      "name": "Leo",
-      "breed": "Domestic Shorthair Mix",
-      "days_to_outcome": 72.6,
+      "animal_id": "A821256",
+      "name": "Pen\u00e9lope",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 108.9,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A814938",
-      "name": "Dali",
-      "breed": "Domestic Shorthair Mix",
-      "days_to_outcome": 71.7,
+      "animal_id": "A821320",
+      "name": "Ichabod",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 180.9,
       "outcome": "Adoption",
       "similarity": 1.0
     }

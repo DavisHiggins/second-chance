@@ -15,11 +15,11 @@
   "intake_datetime": "2021-10-02T13:53:00",
   "days_in_care": 152,
   "photo_url": null,
-  "p_adopt_7d": 0.055,
-  "p_adopt_14d": 0.1973,
-  "p_adopt_30d": 0.2565,
-  "p_long_stay_60d": 0.2953,
-  "expected_days_in_shelter": 64.6,
+  "p_adopt_7d": 0.0413,
+  "p_adopt_14d": 0.0716,
+  "p_adopt_30d": 0.1685,
+  "p_long_stay_60d": 0.3147,
+  "expected_days_in_shelter": 57.7,
   "risk_band": "warning",
   "drivers": [
     {
@@ -87,26 +87,26 @@
   ],
   "similar_animals": [
     {
-      "animal_id": "A646712",
-      "name": "Marley",
-      "breed": "Labrador Retriever/Flat Coat Retriever",
-      "days_to_outcome": 2.0,
-      "outcome": "Adoption",
-      "similarity": 1.0
-    },
-    {
-      "animal_id": "A668664",
-      "name": "Xavier",
-      "breed": "Pit Bull Mix",
-      "days_to_outcome": 95.0,
-      "outcome": "Adoption",
-      "similarity": 1.0
-    },
-    {
       "animal_id": "A668664",
       "name": "Xavier",
       "breed": "Pit Bull Mix",
       "days_to_outcome": 18.0,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A698833",
+      "name": "Quiche",
+      "breed": "Pointer/Pit Bull",
+      "days_to_outcome": 148.0,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A698833",
+      "name": "Quiche",
+      "breed": "Pointer/Pit Bull",
+      "days_to_outcome": 88.2,
       "outcome": "Adoption",
       "similarity": 1.0
     }

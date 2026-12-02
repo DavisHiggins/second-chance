@@ -16,10 +16,10 @@
   "days_in_care": 122,
   "photo_url": null,
   "p_adopt_7d": 0.0,
-  "p_adopt_14d": 0.0005,
-  "p_adopt_30d": 0.0027,
-  "p_long_stay_60d": 0.6613,
-  "expected_days_in_shelter": 61.9,
+  "p_adopt_14d": 0.0007,
+  "p_adopt_30d": 0.0059,
+  "p_long_stay_60d": 0.9714,
+  "expected_days_in_shelter": 62.4,
   "risk_band": "critical",
   "drivers": [
     {
@@ -87,26 +87,26 @@
   ],
   "similar_animals": [
     {
-      "animal_id": "A814936",
-      "name": "April",
-      "breed": "Domestic Shorthair Mix",
-      "days_to_outcome": 72.6,
+      "animal_id": "A832322",
+      "name": "Peggy",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 61.1,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A814937",
-      "name": "Leo",
-      "breed": "Domestic Shorthair Mix",
-      "days_to_outcome": 72.6,
+      "animal_id": "A832323",
+      "name": "Sandy",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 81.0,
       "outcome": "Adoption",
       "similarity": 1.0
     },
     {
-      "animal_id": "A814938",
-      "name": "Dali",
-      "breed": "Domestic Shorthair Mix",
-      "days_to_outcome": 71.7,
+      "animal_id": "A832324",
+      "name": "Mandy",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 75.8,
       "outcome": "Adoption",
       "similarity": 1.0
     }

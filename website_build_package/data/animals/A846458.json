@@ -1,0 +1,119 @@
+{
+  "animal_id": "A846458",
+  "episode_id": "A846458-1",
+  "name": "125 G",
+  "name_is_shelter_assigned": false,
+  "animal_type": "Cat",
+  "breed": "Domestic Shorthair Mix",
+  "breed_primary_group": "Domestic cat",
+  "color": "Blue Tabby",
+  "age_band": "neonate",
+  "age_at_intake_days": 3.0,
+  "sex_upon_intake": "Intact Female",
+  "intake_type": "Owner Surrender",
+  "intake_condition": "Normal",
+  "intake_datetime": "2021-11-16T11:31:00",
+  "days_in_care": 107,
+  "photo_url": null,
+  "p_adopt_7d": 0.0,
+  "p_adopt_14d": 0.0007,
+  "p_adopt_30d": 0.0066,
+  "p_long_stay_60d": 0.2793,
+  "expected_days_in_shelter": 59.1,
+  "risk_band": "warning",
+  "drivers": [
+    {
+      "feature": "age_at_intake_days",
+      "label": "too young to be adopted directly yet",
+      "contribution": -3.3125,
+      "direction": "lowers"
+    },
+    {
+      "feature": "name_length",
+      "label": "has a name on record",
+      "contribution": 0.6415,
+      "direction": "raises"
+    },
+    {
+      "feature": "intake_type_Owner_Surrender",
+      "label": "surrendered by an owner, so the history is known",
+      "contribution": 0.5404,
+      "direction": "raises"
+    },
+    {
+      "feature": "name_is_shelter_assigned",
+      "label": "came in with an owner's name",
+      "contribution": 0.3488,
+      "direction": "raises"
+    }
+  ],
+  "survival_curve": [
+    {
+      "day": 1,
+      "still_in_shelter": null
+    },
+    {
+      "day": 7,
+      "still_in_shelter": null
+    },
+    {
+      "day": 14,
+      "still_in_shelter": null
+    },
+    {
+      "day": 30,
+      "still_in_shelter": null
+    },
+    {
+      "day": 60,
+      "still_in_shelter": null
+    },
+    {
+      "day": 90,
+      "still_in_shelter": null
+    },
+    {
+      "day": 180,
+      "still_in_shelter": null
+    }
+  ],
+  "suggested_channel": "photography",
+  "timeline": [
+    {
+      "event": "intake",
+      "at": "2021-11-16T11:31:00",
+      "detail": "Owner Surrender, Normal condition"
+    }
+  ],
+  "similar_animals": [
+    {
+      "animal_id": "A819371",
+      "name": "55 Grams",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 0.1,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A831731",
+      "name": "Blue Andrew",
+      "breed": "Domestic Shorthair",
+      "days_to_outcome": 87.1,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A833200",
+      "name": "213 G",
+      "breed": "Domestic Medium Hair",
+      "days_to_outcome": 0.3,
+      "outcome": "Transfer",
+      "similarity": 1.0
+    }
+  ],
+  "actual_outcome": {
+    "note": "This animal's real outcome, shown in the demo only so a reviewer can check the prediction against what happened. A live deployment would not have it at scoring time.",
+    "outcome_type": "Transfer",
+    "days_to_outcome": 0.3
+  }
+}

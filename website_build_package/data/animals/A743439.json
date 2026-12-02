@@ -1,0 +1,124 @@
+{
+  "animal_id": "A743439",
+  "episode_id": "A743439-2",
+  "name": "Jezzy",
+  "name_is_shelter_assigned": true,
+  "animal_type": "Dog",
+  "breed": "Pit Bull Mix",
+  "breed_primary_group": "Not AKC recognised",
+  "color": "Brown Brindle/White",
+  "age_band": "senior",
+  "age_at_intake_days": 2922.0,
+  "sex_upon_intake": "Intact Female",
+  "intake_type": "Stray",
+  "intake_condition": "Injured",
+  "intake_datetime": "2021-10-26T07:36:00",
+  "days_in_care": 129,
+  "photo_url": null,
+  "p_adopt_7d": 0.0295,
+  "p_adopt_14d": 0.0716,
+  "p_adopt_30d": 0.1429,
+  "p_long_stay_60d": 0.3147,
+  "expected_days_in_shelter": 43.3,
+  "risk_band": "warning",
+  "drivers": [
+    {
+      "feature": "intake_condition_Normal",
+      "label": "did not arrive in normal condition",
+      "contribution": -0.5964,
+      "direction": "lowers"
+    },
+    {
+      "feature": "age_at_intake_days",
+      "label": "older than most adopters ask for",
+      "contribution": -0.3154,
+      "direction": "lowers"
+    },
+    {
+      "feature": "breed_bully_type",
+      "label": "carries a bully-type breed label",
+      "contribution": -0.2268,
+      "direction": "lowers"
+    },
+    {
+      "feature": "name_length",
+      "label": "has a name on record",
+      "contribution": 0.1992,
+      "direction": "raises"
+    }
+  ],
+  "survival_curve": [
+    {
+      "day": 1,
+      "still_in_shelter": null
+    },
+    {
+      "day": 7,
+      "still_in_shelter": null
+    },
+    {
+      "day": 14,
+      "still_in_shelter": null
+    },
+    {
+      "day": 30,
+      "still_in_shelter": null
+    },
+    {
+      "day": 60,
+      "still_in_shelter": null
+    },
+    {
+      "day": 90,
+      "still_in_shelter": null
+    },
+    {
+      "day": 180,
+      "still_in_shelter": null
+    }
+  ],
+  "suggested_channel": "foster recruitment",
+  "timeline": [
+    {
+      "event": "intake",
+      "at": "2021-10-26T07:36:00",
+      "detail": "Stray, Injured condition"
+    },
+    {
+      "event": "prior_visits",
+      "at": "2021-10-26T07:36:00",
+      "detail": "1 previous visit(s) on record"
+    }
+  ],
+  "similar_animals": [
+    {
+      "animal_id": "A602060",
+      "name": "Drew",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 354.9,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A640185",
+      "name": "Barnaby",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 1.7,
+      "outcome": "Return to Owner",
+      "similarity": 1.0
+    },
+    {
+      "animal_id": "A640185",
+      "name": "Barnaby",
+      "breed": "Pit Bull Mix",
+      "days_to_outcome": 184.3,
+      "outcome": "Adoption",
+      "similarity": 1.0
+    }
+  ],
+  "actual_outcome": {
+    "note": "This animal's real outcome, shown in the demo only so a reviewer can check the prediction against what happened. A live deployment would not have it at scoring time.",
+    "outcome_type": "Transfer",
+    "days_to_outcome": 2.0
+  }
+}
