@@ -119,8 +119,8 @@ animal has a 34 percent chance of being adopted within thirty days" gets read as
 34 percent by someone who is about to act on it. An uncalibrated boosted tree
 gives a good ranking and a badly wrong number.
 
-**Measured.** Raw LightGBM on the 30 day target: ECE 0.0323, calibration slope
-0.894. After isotonic: **ECE 0.0230, slope 0.969.** The AUC moves by 0.0003.
+**Measured.** Raw LightGBM on the 30 day target: ECE 0.0446, calibration slope
+1.180. After isotonic: **ECE 0.0229, slope 0.929.** The AUC moves by 0.0012.
 
 **What it bought.** Entry 8 below, which is only visible because calibration is
 measured separately from discrimination.
@@ -141,12 +141,13 @@ of dog and cat strings, and the marginal cost afterwards is the dozen genuinely
 new breed strings Austin records in a month. **One cent a month.**
 
 **What the result actually was, both halves.** Against a hand-written keyword
-baseline: **long stay +0.0122 AUC, p < 0.001**, which is decisive. **30 day
-adoption +0.0003, p = 0.732**, which is nothing.
+baseline: **long stay +0.0099 AUC, p < 0.001**, which is decisive. **30 day
+adoption +0.0021, p < 0.001**, real but a fifth the size. (Before the boosted
+models were early stopped, entry 19, the 30 day margin was +0.0003, p = 0.732.)
 
 Reporting only the first would have been easy and is why the second is in the
 paper. The honest summary is that the extra machinery is worth deploying for one
-question and not the other.
+question and adds little to the other.
 
 **Cost.** A reference file that has to be versioned, reviewed and audited, plus
 `docs/06_LLM_EVALUATION.md` to defend it.
@@ -171,9 +172,9 @@ S(j)   = prod over k <= j of (1 - h_adopt(k) - h_other(k))
 CIF(j) = sum  over k <= j of S(k-1) * h_adopt(k)
 ```
 
-**Measured after the fix.** Mean predicted 30 day incidence: naive 0.6381,
-corrected 0.4032, observed **0.3724**. The correction moves the prediction from
-71 percent above the truth to 8 percent above it.
+**Measured after the fix.** Mean predicted 30 day incidence: naive 0.6147,
+corrected 0.3709, observed **0.3724**. The correction moves the prediction from
+65 percent above the truth to 0.4 percent below it.
 
 **The lesson worth keeping.** This bug produced numbers in an entirely plausible
 range. Only comparing the prediction against the observed rate, decile by decile,
@@ -185,11 +186,11 @@ made it visible.
 
 **What was expected.** That the 2020 shift would show up as an AUC collapse.
 
-**What happened.** Mean monthly AUC before March 2020: **0.7775**. After:
-**0.7894**. Discrimination did not degrade at all; it marginally improved.
+**What happened.** Mean monthly AUC before March 2020: **0.7737**. After:
+**0.7910**. Discrimination did not degrade at all; it marginally improved.
 
 What broke was calibration. In July 2020 the model predicted a 30 day adoption
-rate **7.6 percentage points** above what actually happened.
+rate **9.8 percentage points** above what actually happened.
 
 **The consequence for the design.** Both are alarmed, and the calibration alarm is
 not the secondary one. A dashboard watching AUC alone would have shown a healthy
@@ -220,8 +221,8 @@ fix.
 **Monotone time features.** `intake_year` and `days_since_series_start` rise
 forever, so a later window has no overlap at all with an earlier reference and PSI
 saturates whether or not anything changed. **Fix:** excluded from the deployed
-model entirely, which also cost nothing: including them was worth **-0.0055 AUC**
-on the 30 day target (p < 0.001), because a tree cannot split a feature outside
+model entirely, which also cost nothing: including them was worth **-0.0021 AUC**
+on the 30 day target (p = 0.03) and -0.0037 on long stay (p = 0.008), because a tree cannot split a feature outside
 the range it was trained on.
 
 **Shelter-level covariates.** Every animal arriving in one week shares almost the
@@ -248,9 +249,10 @@ is still higher than ideal and is reported rather than tuned away.
 comparison, writes down what it would do, and stops.
 
 **The worked example that decided it.** In the retraining experiment the automatic
-rule compared a champion at AUC 0.7702 / ECE 0.0394 against a challenger at 0.7933
-/ 0.0318 and returned **PROMOTE**. The challenger looked better because it had
-been calibrated on the post-shift distribution the evaluation window was drawn
+rule compared a champion at AUC 0.7743 / ECE 0.0353 against a challenger at 0.7947
+/ 0.0397 and returned **PROMOTE**: a clear AUC gain, and an ECE inside the 0.01
+tolerance. The challenger looked better because it had been trained and
+calibrated on the post-shift distribution the evaluation window was drawn
 from. That is a property of the evaluation window, not of the model, and promoting
 on it would have been wrong.
 
@@ -260,8 +262,8 @@ on it would have been wrong.
 
 ## 12. Retrain nothing on the drift alarm alone
 
-**Measured.** Retraining on the post-shift data moved validation AUC from 0.8134
-to **0.8145** and moved ECE from 0.0448 to **0.0499**. Better ranking, worse
+**Measured.** Retraining on the post-shift data moved AUC on 2021 from 0.8146
+to **0.8142** and moved ECE from 0.0425 to **0.0517**. No better ranking, worse
 calibration, and per entry 5 the calibration is the part that reaches a person.
 
 **What it bought.** A concrete answer to "the drift detector fired, should we
@@ -311,7 +313,7 @@ enforced rather than intended.
 ## 15. Report the fairness gap rather than closing it
 
 **Measured.** On the 30 day target, dogs carrying a bully-type breed label:
-**AUC 0.754** against 0.807 for other dogs, with a calibration gap of **-0.048**,
+**AUC 0.747** against 0.806 for other dogs, with a calibration gap of **-0.057**,
 meaning the model is under-confident about them.
 
 **Why it is not "fixed".** Two reasons, and both are honest rather than
@@ -333,19 +335,22 @@ it is stated out loud in the presentation.
 
 ## 16. Report the null results
 
-Three things were measured and did not work, and all three are in the paper.
+Two things were measured and did not work, and a third stopped being null.
 
 **Weather.** Four data sources were required by the brief and weather was the
-fourth. On the covered window: 30 day **+0.0005, p = 0.710**; long stay
-**+0.0017, p = 0.514**.
+fourth. On the covered window: 30 day **-0.0039, p < 0.001**; long stay
+**-0.0024, p = 0.096**. It did not help, and on 30 day adoption it hurt.
 
 **Shelter load as a feature block.** Adding it to animal and intake features was
-worth **+0.0006 AUC, p = 0.628** on the 30 day target.
+worth **-0.0033 AUC, p < 0.001** on the 30 day target, and it lowered long-stay
+AUC too.
 
-**LightGBM over logistic regression on long-stay risk.** **-0.0007, p = 0.822.**
-The boosted model does not beat a linear one on that target, and the paper says
-so, because a result like that usually disappears between the analysis and the
-write-up.
+**LightGBM over logistic regression on long-stay risk.** With every boosted model
+trained to a fixed 600 trees this was **-0.0007, p = 0.822**: the boosted model
+did not beat a linear one on that target. Once the boosted models were early
+stopped (entry 19) it became **+0.0149, p < 0.001**. It stays recorded here
+because the null was reported, and a result that reverses should be shown
+reversing rather than quietly replaced.
 
 **The near-miss worth recording.** Weather initially appeared to gain **+0.0133
 AUC** on long stay. It was the missingness indicator: the station record stops
@@ -378,6 +383,41 @@ be checked rather than trusted, which is what
 the two is wrong and neither should be believed until it is known which.
 
 **Cost.** The rule has to be maintained in two languages.
+
+---
+
+## 19. Early-stop the boosted models, on validation AUC
+
+**The choice.** LightGBM and XGBoost are allowed up to 600 trees and stop once
+validation ROC AUC has not improved for 50 rounds, keeping the best iteration.
+The validation block is the same 2019 block the calibrator already reads, so no
+data is spent. Previously both trained exactly 600 trees whatever happened, and
+the validation block was only used after training.
+
+**Why AUC and not log loss.** The first attempt stopped on validation log loss.
+It kept 89 to 137 LightGBM trees on the adoption targets and **3** on long stay. The
+long-stay models carry `scale_pos_weight = 12.05`, which deliberately inflates
+their raw probabilities; unweighted log loss gets worse with every tree for that
+reason alone, while the ranking is still improving. Calibration is the isotonic
+step's job, so ranking is the right signal to stop on. On AUC the four LightGBM
+models kept 53 to 68 trees and the XGBoost models 51 to 143.
+
+**Measured.** Long stay improved most: LightGBM 0.765 to **0.781**, XGBoost 0.760
+to 0.776, and LightGBM now beats logistic regression on that target (+0.015,
+p < 0.001) where it previously did not (entry 16). The adoption targets moved by
+0.001 to 0.003 AUC in either direction. Calibration was worse on the 7 day target
+(ECE 0.022 to 0.036) and unchanged at 30 days (0.023).
+
+**What else moved, and why.** A control run with early stopping switched off
+reproduced the published LightGBM AUC and Brier score exactly, so those changes
+are the early stopping. Two things moved without it, because the rerun used newer
+library versions: XGBoost scores (XGBoost 3.2), and the tie-dependent metrics
+(ECE, lift at 50) whose isotonic ties are ordered differently. The discrete-time
+survival model, which does not early stop, also shifted (concordance 0.676 to
+0.689) for the same reason.
+
+**Cost.** Training is faster, and every number in this log, the model card and
+the README was re-measured and rewritten.
 
 ---
 

@@ -23,11 +23,11 @@ Four findings worth defending:
    30 day adoption by 23.7 percentage points. At one year it says 98.8 percent of
    arrivals are adopted; the correct figure is 48.3.
 2. **Calibration failed before discrimination, and harder.** Across the 2020
-   shift, mean monthly AUC went from 0.778 to 0.789. Meanwhile the model was
-   predicting a 30 day adoption rate 7.6 points above what happened.
-3. **The language model earns its place on one target and not the other.** It
-   beats a keyword baseline by 0.012 AUC on long-stay risk, decisively, and by
-   0.0003 on 30 day adoption, which is nothing.
+   shift, mean monthly AUC went from 0.774 to 0.791. Meanwhile the model was
+   predicting a 30 day adoption rate 9.8 points above what happened.
+3. **The language model earns most of its place on one target.** It beats a
+   keyword baseline by 0.010 AUC on long-stay risk, decisively, and by only
+   0.0021 on 30 day adoption, a fifth of that.
 4. **Three classes of feature will silently break a drift detector**, and the
    first version of this one fired CRITICAL in every quarter until all three were
    handled.

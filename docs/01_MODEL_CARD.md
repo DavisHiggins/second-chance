@@ -11,7 +11,7 @@ a held-out temporal block, not estimated.
 > [`07_LIVE_MODEL_CARD.md`](07_LIVE_MODEL_CARD.md).
 
 **Model version:** `sc-adopt30-2022-03-04-a1`
-**Date:** 12 September 2026
+**Date:** 24 November 2026
 **Owner:** Davis Higgins, DTSC 3601, University of North Carolina at Charlotte
 **Contact:** davishiggins1@gmail.com
 **Licence:** MIT for the code. Source data is public domain (City of Austin).
@@ -31,10 +31,13 @@ model, all trained on the same 56-feature intake-time matrix.
 | `long_stay_60d` | LightGBM + isotonic | P(still in the shelter after 60 days) |
 | `survival` | Two LightGBM cause-specific hazards | Full cumulative incidence curve and expected days in care |
 
-**Hyperparameters (classifiers):** 600 trees, learning rate 0.05, 48 leaves,
-minimum 60 samples per leaf, subsample 0.85 with frequency 1, column sample 0.8,
-L2 regularisation 1.0. The long-stay model additionally uses
-`scale_pos_weight = 12.05`. Random seed 20260820 throughout.
+**Hyperparameters (classifiers):** up to 600 trees, early stopped on the 2019
+validation block (training halts once validation ROC AUC has not improved for 50
+rounds and the best iteration is kept; the four classifiers kept between 51 and
+143 trees), learning rate 0.05, 48 leaves, minimum 60 samples per leaf, subsample
+0.85 with frequency 1, column sample 0.8, L2 regularisation 1.0. The long-stay
+model additionally uses `scale_pos_weight = 12.05`. Random seed 20260820
+throughout.
 
 **Calibration:** isotonic regression fitted on the 2019 validation block only,
 with the base estimator frozen so the calibrator cannot refit it.
@@ -137,19 +140,20 @@ Base rates in the test block are higher than in training for every target (16.6,
 
 | Target | ROC AUC | 95% CI | PR AUC | Brier | ECE | Slope | Precision@50 | Lift@50 |
 |---|---|---|---|---|---|---|---|---|
-| Adopt ≤ 7d | 0.827 | 0.821–0.835 | 0.480 | 0.109 | 0.022 | 0.93 | 0.72 | 4.33 |
-| Adopt ≤ 14d | 0.816 | 0.811–0.823 | 0.593 | 0.150 | 0.018 | 1.01 | 0.82 | 2.97 |
-| Adopt ≤ 30d | 0.803 | 0.797–0.809 | 0.674 | 0.174 | 0.023 | 0.97 | 0.94 | 2.52 |
-| Long stay > 60d | 0.765 | 0.754–0.775 | 0.270 | 0.093 | 0.018 | 0.81 | 0.48 | 4.15 |
+| Adopt ≤ 7d | 0.825 | 0.819–0.833 | 0.471 | 0.112 | 0.036 | 0.90 | 1.00 | 6.02 |
+| Adopt ≤ 14d | 0.814 | 0.808–0.820 | 0.598 | 0.152 | 0.024 | 0.88 | 0.88 | 3.18 |
+| Adopt ≤ 30d | 0.801 | 0.796–0.808 | 0.672 | 0.174 | 0.023 | 0.93 | 1.00 | 2.69 |
+| Long stay > 60d | 0.781 | 0.769–0.791 | 0.286 | 0.093 | 0.027 | 0.70 | 0.52 | 4.50 |
 
 Survival: Cox concordance 0.700 held out; discrete-time model integrated Brier
-score 0.0401 against 0.0458 for a Kaplan-Meier baseline, a 12.5 percent
+score 0.0399 against 0.0458 for a Kaplan-Meier baseline, a 12.9 percent
 improvement.
 
 **Baselines.** Predicting the training base rate for every animal gives AUC 0.500
 by construction. Logistic regression on the same features gives 0.800, 0.775,
-0.755 and 0.766. The boosted model beats logistic regression on the three
-adoption horizons and does not beat it on long stay.
+0.755 and 0.766. The boosted model beats logistic regression on all four
+targets; on long stay the margin is +0.015 (p < 0.001), which only appeared once
+the boosted models were early stopped.
 
 ### 5.2 Disaggregated performance
 
@@ -157,32 +161,31 @@ This is the section that matters most. Reported for the 30-day target.
 
 | Attribute | Level | n | Observed rate | AUC | Calibration gap |
 |---|---|---|---|---|---|
-| Species | Cat | 8,539 | 0.327 | 0.849 | −0.015 |
-| | Dog | 11,626 | 0.406 | 0.764 | −0.018 |
-| Bully-type label | no | 17,535 | 0.378 | 0.807 | −0.012 |
-| | **yes** | **2,630** | **0.332** | **0.754** | **−0.048** |
-| Restricted-breed label | no | 15,283 | 0.364 | 0.813 | −0.006 |
-| | **yes** | **4,882** | **0.397** | **0.771** | **−0.053** |
-| Black in coat | no | 13,704 | 0.366 | 0.807 | −0.017 |
-| | yes | 6,461 | 0.387 | 0.793 | −0.017 |
-| Life stage | neonate | 5,101 | 0.219 | 0.893 | +0.017 |
-| | puppy or kitten | 3,268 | 0.658 | 0.741 | −0.047 |
-| | juvenile | 1,491 | 0.538 | **0.683** | −0.066 |
-| | young adult | 6,039 | 0.388 | 0.704 | −0.034 |
-| | adult | 2,908 | 0.285 | 0.705 | +0.005 |
-| | senior | 1,358 | 0.197 | 0.721 | +0.008 |
-| Intake condition | Normal | 15,817 | 0.434 | 0.774 | −0.018 |
-| | Injured | 1,745 | 0.185 | **0.691** | −0.019 |
-| | Sick | 1,230 | 0.185 | 0.761 | −0.025 |
-| | Nursing | 824 | 0.033 | 0.963 | +0.004 |
+| Species | Cat | 8,539 | 0.327 | 0.847 | −0.011 |
+| | Dog | 11,626 | 0.406 | 0.763 | −0.008 |
+| Bully-type label | no | 17,535 | 0.378 | 0.806 | −0.002 |
+| | **yes** | **2,630** | **0.332** | **0.747** | **−0.057** |
+| Restricted-breed label | no | 15,283 | 0.364 | 0.812 | +0.003 |
+| | **yes** | **4,882** | **0.397** | **0.771** | **−0.048** |
+| Black in coat | no | 13,704 | 0.366 | 0.805 | −0.011 |
+| | yes | 6,461 | 0.387 | 0.793 | −0.006 |
+| Life stage | neonate | 5,101 | 0.219 | 0.894 | +0.012 |
+| | puppy or kitten | 3,268 | 0.658 | 0.732 | −0.014 |
+| | juvenile | 1,491 | 0.538 | **0.668** | −0.033 |
+| | young adult | 6,039 | 0.388 | 0.697 | −0.028 |
+| | adult | 2,908 | 0.285 | 0.695 | −0.004 |
+| | senior | 1,358 | 0.197 | 0.719 | +0.018 |
+| Intake condition | Normal | 15,817 | 0.434 | 0.772 | −0.008 |
+| | Injured | 1,745 | 0.185 | **0.687** | −0.013 |
+| | Sick | 1,230 | 0.185 | 0.748 | −0.027 |
+| | Nursing | 824 | 0.033 | 0.974 | +0.008 |
 
 **Known disparities, stated plainly.**
 
-1. **The model is worse for dogs carrying a bully-type breed label** (AUC 0.754
-   against 0.807) and **under-predicts their adoption chances by 4.8 points**. The
-   same pattern holds, more strongly, for breeds commonly named in
-   breed-specific legislation and insurance exclusions (AUC 0.771, gap −5.3
-   points).
+1. **The model is worse for dogs carrying a bully-type breed label** (AUC 0.747
+   against 0.806) and **under-predicts their adoption chances by 5.7 points**. The
+   same pattern holds for breeds commonly named in breed-specific legislation and
+   insurance exclusions (AUC 0.771 against 0.812, gap −4.8 points).
 
    Because the queue routes help toward low-scoring animals, under-prediction
    places these dogs higher in the queue than their true outcomes justify, which
@@ -203,12 +206,13 @@ This is the section that matters most. Reported for the 30-day target.
    the same for both. This replicates Sinski et al. (2016). It is reported because
    a model that encoded the folk belief would begin making it true.
 
-4. **The weakest subgroups are juveniles (AUC 0.683) and animals arriving
-   injured (0.691).** Both should be treated as lower confidence, and the API
+4. **The weakest subgroups are juveniles (AUC 0.668) and animals arriving
+   injured (0.687).** Both should be treated as lower confidence, and the API
    returns a `confidence` field that reflects this.
 
-5. **Cat long-stay prediction is the worst-calibrated subgroup measured** (AUC
-   0.711, gap −2.8 points on a 14.4 percent base rate).
+5. **Cat long-stay prediction is weaker and worse calibrated than dog** (AUC
+   0.734 against 0.815, gap −2.1 points on a 14.4 percent base rate against −1.6
+   for dogs).
 
 ---
 
@@ -217,21 +221,22 @@ This is the section that matters most. Reported for the 30-day target.
 The model was frozen at its 2018 training cutoff and scored month by month across
 2020 and 2021.
 
-- **Discrimination held.** Mean monthly AUC was 0.778 before March 2020 and 0.789
-  after. Worst month, July 2020, at 0.717.
-- **Calibration did not.** Largest monthly calibration gap 7.6 points, in July
+- **Discrimination held.** Mean monthly AUC was 0.774 before March 2020 and 0.791
+  after. Worst month, July 2020, at 0.702.
+- **Calibration did not.** Largest monthly calibration gap 9.8 points, in July
   2020. Through the second half of 2021 the model consistently under-predicted
   adoption as Austin's rates recovered.
-- **Nine of 23 evaluable months were OK, nine WARNING, five CRITICAL** under
+- **Seven of 23 evaluable months were OK, twelve WARNING, four CRITICAL** under
   thresholds fixed in advance.
 
 **The operational implication.** Discrimination and calibration fail separately,
 and here calibration failed first and harder. Monitoring AUC alone would have
 shown nothing wrong for months while the numbers staff read as percentages drifted
-by up to eight points.
+by up to ten points.
 
 **Retraining did not fix it.** Retraining on data through June 2020 and evaluating
-on 2021 gave +0.001 AUC and made calibration worse (ECE 0.045 to 0.050), because
+on 2021 gave no AUC gain (−0.0005) and made calibration worse (ECE 0.043 to
+0.052), because
 the calibration window was the most anomalous six months in the series. This is
 the argument for a champion-versus-challenger approval gate and for choosing a
 calibration window on stability rather than recency.
@@ -252,14 +257,14 @@ Amazon Bedrock, temperature 0. The prompt is stored verbatim in
 **Coverage:** resolves 100 percent of dog and cat breed strings in the cohort.
 
 **Measured value, honestly split.** Against a hand-written keyword baseline, the
-language model gains +0.0122 AUC on the long-stay target (95 percent CI 0.0082 to
-0.0160, p < 0.001) and +0.0003 on the 30-day target (CI −0.0014 to 0.0022,
-p = 0.73), which is nothing. Against dropping breed features entirely it gains
-+0.0345 on long stay and +0.0047 on 30-day adoption, both p < 0.001.
+language model gains +0.0099 AUC on the long-stay target (95 percent CI 0.0071 to
+0.0124, p < 0.001) and +0.0021 on the 30-day target (CI 0.0010 to 0.0032,
+p < 0.001), real but a fifth the size. Against dropping breed features entirely
+it gains +0.0301 on long stay and +0.0072 on 30-day adoption, both p < 0.001.
 
-**Interpretation.** The extra machinery earns its place for predicting who is
-still here in two months and does not earn it for predicting a fast adoption. A
-regular expression is sufficient for the second question.
+**Interpretation.** The extra machinery earns most of its place for predicting
+who is still here in two months and adds little for predicting a fast adoption,
+where a regular expression does most of the job.
 
 **Governance.** The `bsl_risk` flag records that a breed is commonly named in
 United States breed-specific legislation or insurance exclusions. It is a fact
@@ -285,7 +290,7 @@ to audit a sample before the new labels reach production. The audit table is
   elsewhere, though the same direction. **Do not deploy this model at another
   shelter without retraining and revalidating.**
 - **Intervention effects are assumptions, not measurements.** The system can show
-  that its queue finds long-stay animals 4.2 times better than chance. It cannot
+  that its queue finds long-stay animals 4.5 times better than chance. It cannot
   show, from this data, what happens when a shelter acts on the queue. The
   photography channel in particular has no evidentiary basis here, because
   Austin's export contains no photograph field, and the interface labels it as an

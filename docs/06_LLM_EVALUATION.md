@@ -128,37 +128,43 @@ Three configurations, otherwise identical models:
 
 | Breed handling | AUC |
 |---|---|
-| No breed structure | 0.7955 |
-| Keyword baseline | 0.7999 |
-| **LLM reference** | **0.8002** |
+| No breed structure | 0.7950 |
+| Keyword baseline | 0.8002 |
+| **LLM reference** | **0.8023** |
 
 | Comparison | AUC difference | p |
 |---|---|---|
-| LLM vs keyword baseline | **+0.0003** | **0.732** |
-| LLM vs no breed structure | +0.0047 | < 0.001 |
-| Keyword vs no breed structure | +0.0043 | 0.002 |
+| LLM vs keyword baseline | **+0.0021** | **< 0.001** |
+| LLM vs no breed structure | +0.0072 | < 0.001 |
+| Keyword vs no breed structure | +0.0052 | < 0.001 |
 
 ### Long-stay risk past 60 days
 
 | Breed handling | AUC |
 |---|---|
-| No breed structure | 0.7322 |
-| Keyword baseline | 0.7545 |
-| **LLM reference** | **0.7667** |
+| No breed structure | 0.7528 |
+| Keyword baseline | 0.7730 |
+| **LLM reference** | **0.7829** |
 
 | Comparison | AUC difference | p |
 |---|---|---|
-| LLM vs keyword baseline | **+0.0122** | **< 0.001** |
-| LLM vs no breed structure | +0.0345 | < 0.001 |
+| LLM vs keyword baseline | **+0.0099** | **< 0.001** |
+| LLM vs no breed structure | +0.0301 | < 0.001 |
 
 **The honest reading.** On long-stay risk the language model beats a competent
-keyword baseline decisively. On 30 day adoption it beats it by three ten-thousandths
-of an AUC point, which is nothing, and a keyword file would have done the job.
+keyword baseline decisively. On 30 day adoption it also beats it, but by two
+thousandths of an AUC point, a fifth of the long-stay margin, and a keyword file
+does most of the job.
 
 Reporting only the long-stay half would have been easy, and that is exactly why
-both are in the paper. What the split says is that the extra machinery earns its
-place for one question and not the other, which is a more useful thing to know
-than "the LLM helped".
+both are in the paper. What the split says is that the extra machinery earns
+most of its place for one question and very little for the other, which is a
+more useful thing to know than "the LLM helped".
+
+An earlier run, with the boosted models trained to a fixed 600 trees rather than
+early stopped, measured the 30 day margin at +0.0003 (p = 0.73), statistically
+nothing. Early stopping made the 30 day difference detectable without changing
+its order of magnitude, and left the long-stay conclusion where it was.
 
 **Why the difference makes sense.** Long-stay risk is where breed does its
 heaviest work: the animals that sit in a kennel for months are disproportionately

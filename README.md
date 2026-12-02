@@ -111,10 +111,10 @@ Two LightGBM classifiers trained on completed stays from the current feeds, cali
 
 | Target | Evaluated on | ROC AUC | ECE | Lift in top 50 |
 |---|---|---|---|---|
-| Stay past 60 days | 3,079 held-out stays | 0.694 | 0.047 | 5.57× |
-| Adopted by day 30 | 3,217 held-out stays | 0.803 | 0.062 | 2.39× |
+| Stay past 60 days | 3,417 held-out stays | 0.720 | 0.027 | 6.56× |
+| Adopted by day 30 | 3,417 held-out stays | 0.803 | 0.048 | 2.44× |
 
-Both estimates are answered **at intake**. For an animal already past 60 days the site leads with that fact and keeps the intake estimate as context. Subgroup performance is reported by species, life stage, intake condition, breed structure and coat colour, in percentage points with group sizes; small groups are shown without a judgement. One known population issue is disclosed on How it works: stays recorded with an intake condition of “Dead” are present in the evaluation set and removing them requires a documented retrain.
+Both estimates are answered **at intake**. For an animal already past 60 days the site leads with that fact and keeps the intake estimate as context. Subgroup performance is reported by species, life stage, sex, intake condition, individual breed, breed structure and coat colour, in percentage points with group sizes; small groups are shown without a judgement. One known population issue is disclosed on How it works: stays recorded with an intake condition of “Dead” are present in the evaluation set and removing them requires a documented retrain.
 
 <br />
 
@@ -175,7 +175,7 @@ The runtime libraries are declared in [`pyproject.toml`](pyproject.toml) and ins
 | `pandas` | ≥ 2.1 | loading the Austin CSVs, episode pairing, the feature matrix |
 | `pyarrow` | ≥ 14.0 | reading and writing parquet files |
 | `scikit-learn` | ≥ 1.4 | preprocessing, logistic regression, isotonic calibration, metrics |
-| `lightgbm` | ≥ 4.1 | the production gradient-boosted model |
+| `lightgbm` | ≥ 4.7 | the production gradient-boosted model |
 | `xgboost` | ≥ 2.0 | the comparison model |
 | `lifelines` | ≥ 0.28 | Kaplan-Meier, Aalen-Johansen and Cox survival models |
 | `scipy` | ≥ 1.11 | KS test and statistics |
@@ -200,7 +200,7 @@ pip install -e ".[analysis,dev]"   # optional: figures, tests, linting (`make se
 Or install the required libraries directly, without the package:
 
 ```bash
-pip install "numpy>=1.26" "pandas>=2.1" "pyarrow>=14.0" "scikit-learn>=1.4" "lightgbm>=4.1" \
+pip install "numpy>=1.26" "pandas>=2.1" "pyarrow>=14.0" "scikit-learn>=1.4" "lightgbm>=4.7" \
             "xgboost>=2.0" "lifelines>=0.28" "scipy>=1.11" "joblib>=1.3"
 ```
 
@@ -393,7 +393,7 @@ sql/  infra/  scripts/   warehouse SQL, the SAM template, verification scripts
 ## Testing
 
 ```bash
-cd web && npm test          # 62 unit tests: episodes, model parity, Austin time and freshness,
+cd web && npm test          # 67 unit tests: episodes, model parity, Austin time and freshness,
                             # cohort metrics, horizon labels, planner maths, CSV safety
 make check                  # Python: lint, type check, 383 tests, 95% coverage
 pytest tests/test_bin_examples.py   # just the bin/ examples, in seconds
@@ -410,17 +410,17 @@ The tests that matter most are the ones guarding silent errors: a wrong intake�
 The project began as a study of the full Austin archive (October 2013 to March 2022, 136,898 episodes) under the previous shelter system. Those findings still stand and are documented in `docs/`; the archive model is **not** the one scoring the site, because the source system, schema and animal-ID namespace all changed in May 2025. The model that does score the site is documented in [`docs/07_LIVE_MODEL_CARD.md`](docs/07_LIVE_MODEL_CARD.md).
 
 1. **The standard estimator is wrong here, by a lot.** Fifty-one percent of exits are not adoptions. Treating transfers as ordinary censoring overstates 30-day adoption by 23.7 percentage points; by one year the naive estimator says 98.8 percent of arrivals are adopted, the correct figure is 48.3.
-2. **Calibration failed before discrimination.** Frozen on 2018 data and run into March 2020, the model's ranking barely moved (AUC 0.778 → 0.789) while its probabilities drifted up to 7.6 points. A dashboard watching AUC alone would have called it healthy.
-3. **The language model earns its place on one target and not the other.** A structured breed reference beats a keyword baseline by 0.012 AUC on long-stay risk and by 0.0003 on 30-day adoption.
+2. **Calibration failed before discrimination.** Frozen on 2018 data and run into March 2020, the model's ranking barely moved (AUC 0.774 → 0.791) while its probabilities drifted up to 9.8 points. A dashboard watching AUC alone would have called it healthy.
+3. **The language model earns most of its place on one target.** A structured breed reference beats a keyword baseline by 0.010 AUC on long-stay risk and by only 0.0021 on 30-day adoption.
 4. **Three classes of feature silently break a drift detector** — monotone calendar time, near-constant shelter-level covariates, and calendar cycles — and are handled explicitly.
 
 Archive results (train through 2018, calibrate 2019, test 2020 – Jan 2022):
 
 | Target | Base rate | AUC | ECE | lift@50 |
 |---|---|---|---|---|
-| Adopted within 7 days | 16.6% | 0.827 | 0.022 | 4.33 |
-| Adopted within 30 days | 37.2% | 0.803 | 0.023 | 2.52 |
-| Long stay past 60 days | 11.6% | 0.765 | 0.018 | 4.15 |
+| Adopted within 7 days | 16.6% | 0.825 | 0.036 | 6.02 |
+| Adopted within 30 days | 37.2% | 0.801 | 0.023 | 2.69 |
+| Long stay past 60 days | 11.6% | 0.781 | 0.027 | 4.50 |
 
 `results/MEASURED_RESULTS.json` is the single source of truth for those figures; `scripts/verify_numbers.py` asserts that every document reproduces them.
 
