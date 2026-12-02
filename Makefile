@@ -42,9 +42,9 @@ setup:  ## Install the package and every development dependency
 data:  ## Download the raw inputs (only needed once)
 	@mkdir -p $(RAW) $(INTERIM) $(TABLES) $(FIGURES)
 	@test -f $(INTAKES)  || curl -fsSL -o $(INTAKES) \
-	  https://raw.githubusercontent.com/bensmith07/aac-classification-project/main/aac_intakes.csv
+	  https://raw.githubusercontent.com/bensmith07/aac-classification-project/main/aac_intakes_20220304.csv
 	@test -f $(OUTCOMES) || curl -fsSL -o $(OUTCOMES) \
-	  https://raw.githubusercontent.com/bensmith07/aac-classification-project/main/aac_outcomes.csv
+	  https://raw.githubusercontent.com/bensmith07/aac-classification-project/main/aac_outcomes_20220304.csv
 	@test -f $(WEATHER)  || curl -fsSL -o $(WEATHER) \
 	  https://media.githubusercontent.com/media/radames/dataset-historical-daily-temperature-210-US/main/USW00013958.csv
 	@wc -l $(RAW)/*.csv
